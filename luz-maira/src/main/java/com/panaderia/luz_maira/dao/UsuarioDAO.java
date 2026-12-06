@@ -74,4 +74,46 @@ public class UsuarioDAO extends BaseDAO {
         return jdbc.query("SELECT nombre_rol FROM Roles WHERE id_rol = ?", (rs, n) -> rs.getString(1), idRol)
                 .stream().findFirst().orElse(null);
     }
+
+    /** Lo mínimo de un usuario para decidir si se le puede retirar el rol. */
+    public record Ficha(int idUsuario, int idRol, String rol, String email) { }
+
+    /** Usuario con su rol y correo (null si no existe). */
+    public Ficha ficha(int idUsuario) {
+        return jdbc.query("SELECT u.id_usuario, u.id_rol, r.nombre_rol, c.email FROM Usuario u "
+                        + "JOIN Roles r ON r.id_rol = u.id_rol "
+                        + "JOIN Credenciales_usuario c ON c.id_credenciales = u.id_credenciales WHERE u.id_usuario = ?",
+                (rs, n) -> new Ficha(rs.getInt(1), rs.getInt(2), rs.getString(3), rs.getString(4)), idUsuario)
+                .stream().findFirst().orElse(null);
+    }
+
+    /** Contraseña cifrada (BCrypt) de la cuenta; null si no existe. */
+    public String claveCifrada(int idUsuario) {
+        return jdbc.query("SELECT c.[contraseña] FROM Credenciales_usuario c JOIN Usuario u ON u.id_credenciales = c.id_credenciales "
+                + "WHERE u.id_usuario = ?", (rs, n) -> rs.getString(1), idUsuario).stream().findFirst().orElse(null);
+    }
+
+    public void cambiarRol(int idUsuario, int idRol) {
+        jdbc.update("UPDATE Usuario SET id_rol = ? WHERE id_usuario = ?", idRol, idUsuario);
+    }
+
+    /** Cuántos usuarios tienen ese rol (para no dejar el sistema sin administrador). */
+    public int contarConRol(int idRol) {
+        Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM Usuario WHERE id_rol = ?", Integer.class, idRol);
+        return n == null ? 0 : n;
+    }
+
+    /** Pedidos pendientes de entrega asignados al conductor que usa esta cuenta. */
+    public int entregasPendientes(int idUsuario) {
+        Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM Pedido_Conductor pc "
+                + "JOIN Conductor c ON c.id_Conductor = pc.id_conductor "
+                + "JOIN Pedido_Gestion pg ON pg.id_pedido = pc.id_pedido "
+                + "WHERE c.id_usuario = ? AND pg.estado_pedido = 'Pendiente'", Integer.class, idUsuario);
+        return n == null ? 0 : n;
+    }
+
+    /** Quita el acceso del conductor: su ficha y su historial de entregas se conservan, solo deja de tener cuenta. */
+    public void desenlazarConductor(int idUsuario) {
+        jdbc.update("UPDATE Conductor SET id_usuario = NULL WHERE id_usuario = ?", idUsuario);
+    }
 }

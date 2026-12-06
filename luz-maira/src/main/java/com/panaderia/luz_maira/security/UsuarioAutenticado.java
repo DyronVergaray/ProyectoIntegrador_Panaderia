@@ -22,6 +22,7 @@ public class UsuarioAutenticado implements UserDetails, CredentialsContainer {
     private final String rol;
     private final String email;
     private String clave;
+    private final long desde = System.currentTimeMillis();   // cuándo se abrió esta sesión (ver RolesRevocados)
 
     public UsuarioAutenticado(int id, String nombre, String rol, String email, String clave) {
         this.id = id;
@@ -34,6 +35,7 @@ public class UsuarioAutenticado implements UserDetails, CredentialsContainer {
     public int getId() { return id; }
     public String getNombre() { return nombre; }
     public String getRol() { return rol; }
+    public long getDesde() { return desde; }
     public String getPanel() { return PANEL.getOrDefault(rol, "/index.html"); }
 
     @Override

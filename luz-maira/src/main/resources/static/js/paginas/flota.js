@@ -115,7 +115,7 @@
         const acceso = e.email
             ? h("button", { class: "pastilla-chica", onclick: () => { idEditando = e.id; formClave.abrir({}, "Cambiar contraseña · " + e.primerNombre); } }, "🔑 Contraseña")
             : h("button", { class: "pastilla-chica", onclick: () => { idEditando = e.id; formAcceso.abrir({}, "Crear acceso · " + e.primerNombre); } }, "+ Crear acceso");
-        return h("div", { class: "fila" }, editar, acceso);
+        return h("div", { class: "acciones" }, editar, acceso);   // botones lado a lado con espacio entre ellos
     }
 
     function dibujarEntregadores() {

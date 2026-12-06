@@ -12,6 +12,8 @@ const MENUS = {
     admin: [["Crear Usuarios", "admin-usuarios.html"], ["Productos", "admin-productos.html"],
         ["Historial", "admin-historial.html"], ["Solicitudes", "admin-solicitudes.html"], ["Personalizados", "admin-pedidos.html"], ["Entregadores", "admin-flota.html"],
         ["Promociones", "admin-promociones.html"], ["Dashboard", "admin-dashboard.html"], ["Almacén", "almacen-productos.html"]],
+    seguridad: [["Inicio", "index.html"]],
+    cuenta: [["Inicio", "index.html"]],
     ninguno: []
 };
 

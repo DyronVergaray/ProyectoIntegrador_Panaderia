@@ -296,11 +296,13 @@ td.num, th.num { text-align: right; }
 
 /* ----- Adaptación a pantallas pequeñas ----- */
 @media (max-width: 1000px) {
-    .app, .app.con-panel, .app-admin { grid-template-columns: 1fr; }
-    .lateral { border-right: 0; border-bottom: 1px solid rgba(91, 58, 37, .08); padding-bottom: .5rem; }
-    .panel-pedido { border-left: 0; border-top: 1px solid var(--linea); }
+    /* Los filtros quedan AL COSTADO de los productos (no encima); el pedido baja ocupando todo el ancho */
+    .app, .app.con-panel, .app-admin { grid-template-columns: 190px minmax(0, 1fr); }
+    .lateral { padding: 1rem .8rem; position: sticky; top: 4.5rem; align-self: start; max-height: calc(100vh - 5rem); overflow-y: auto; }
+    .panel-pedido { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--linea); }
+    .principal { padding: 1.2rem 1rem 2rem; }
     .grilla-4 { grid-template-columns: repeat(2, 1fr); }
-    .menu-admin { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+    .menu-admin { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
     .grilla, .grilla-2, .pasos, .pie-grilla { grid-template-columns: 1fr 1fr; }
@@ -312,8 +314,19 @@ td.num, th.num { text-align: right; }
     .cabecera { flex-wrap: wrap; }
     .datos-detalle { grid-template-columns: 1fr; }
 }
+@media (max-width: 640px) {
+    .app, .app.con-panel, .app-admin { grid-template-columns: 150px minmax(0, 1fr); }
+    .lateral { padding: .8rem .5rem; }
+    .lateral .lateral-titulo { font-size: 1.05rem; }
+    .lateral .check { font-size: .76rem; gap: .4rem; }
+    .principal { padding: 1rem .7rem 2rem; }
+}
 @media (max-width: 480px) {
     .grilla, .grilla-2, .grilla-4 { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+    .app, .app.con-panel, .app-admin { grid-template-columns: 124px minmax(0, 1fr); }
+    .lateral .check { font-size: .72rem; }
 }
 @media (prefers-reduced-motion: reduce) {
     .cajon { transition: none; }
@@ -627,3 +640,104 @@ td:has(> .acciones) { width: 1%; white-space: nowrap; text-align: right; }
 .cajon .medidor-lista { color: rgba(255, 255, 255, .8); background: var(--cafe-claro); border-color: rgba(255, 255, 255, .2); }
 .cajon .medidor-lista li.ok { color: #c8f0cf; }
 @media (prefers-reduced-motion: reduce) { .medidor-relleno { transition: none; } }
+
+/* ===== Verificación en 2 pasos (index.html y seguridad.html) ===== */
+.cajon-texto { font-size: .85rem; color: rgba(255, 255, 255, .8); margin: 0 0 .9rem; line-height: 1.4; }
+.campo-codigo { text-align: center; font-size: 1.6rem; letter-spacing: .5rem; font-weight: 700; padding: .55rem .4rem; }
+.subtitulo-app { color: var(--suave); font-size: .9rem; margin: 0 0 1rem; }
+.seguridad-caja { background: var(--blanco); border-radius: 12px; box-shadow: 0 1px 3px rgba(91, 58, 37, .12); padding: 1.4rem 1.5rem; max-width: 560px; margin-top: 1rem; }
+.seguridad-caja p { font-size: .88rem; line-height: 1.45; margin: .6rem 0 1rem; }
+.seguridad-estado { display: inline-block; padding: .2rem .8rem; border-radius: 999px; font-size: .75rem; font-weight: 700; }
+.seguridad-estado.encendido { background: var(--verde-fondo); color: var(--verde); }
+.seguridad-estado.apagado { background: var(--naranja-fondo); color: var(--naranja); }
+.seguridad-pasos { padding-left: 1.2rem; margin: 1rem 0; font-size: .88rem; line-height: 1.5; }
+.seguridad-pasos li { margin-bottom: 1rem; }
+.seguridad-qr { display: flex; justify-content: center; margin: .8rem 0; }
+.seguridad-qr svg { border: 1px solid var(--linea); border-radius: 8px; max-width: 100%; height: auto; }
+.seguridad-nota { font-size: .78rem !important; color: var(--suave); }
+.seguridad-clave { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; background: var(--marfil); border: 1px dashed var(--linea); border-radius: 8px; padding: .5rem .7rem; }
+.seguridad-clave code { font-size: .95rem; font-weight: 700; letter-spacing: .08rem; word-break: break-all; }
+.btn-chico { padding: .3rem .8rem; font-size: .75rem; }
+.seguridad-botones { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .8rem; }
+.seguridad-caja .campo-codigo { display: block; width: 100%; max-width: 260px; margin: .6rem 0; border: 1.5px solid var(--linea); border-radius: 8px; background: var(--blanco); color: var(--tinta); }
+.seguridad-caja .btn-peligro { margin-right: 0; }
+
+/* ===== Mi cuenta: cambio de contraseña y botón "Retirar rol" ===== */
+.form-cuenta { display: grid; gap: .9rem; margin-top: 1rem; }
+.form-cuenta .campo { display: grid; gap: .3rem; font-size: .85rem; font-weight: 500; }
+.form-cuenta input { width: 100%; padding: .6rem .75rem; border: 1.5px solid var(--linea); border-radius: 8px; background: var(--blanco); color: var(--tinta); }
+.form-cuenta .mensaje { min-height: 1.2rem; font-size: .82rem; color: #b3392b; }
+.tabla-caja .btn-peligro { margin-right: 0; padding: .3rem .8rem; font-size: .75rem; }
+.sin-accion { color: var(--suave); }
+
+/* ===== Cajón de la cuenta (icono de persona en la cabecera) ===== */
+.icono-sesion { width: 38px; height: 38px; border: 1.5px solid var(--tinta); color: var(--tinta); }
+.icono-sesion:hover { background: var(--tinta); color: var(--marfil); }
+.cajon-sesion, #vista-sesion:not([hidden]) { display: flex; flex-direction: column; }
+#vista-sesion:not([hidden]) { min-height: calc(100vh - 4rem); }
+.cajon-sesion .btn { margin-top: .4rem; }
+.cajon-enlace.activo { color: var(--ambar); }
+a.cajon-enlace { text-decoration: none; }
+.cajon-pie { margin-top: auto; padding-top: 1.2rem; border-top: 1px solid rgba(255, 255, 255, .15); }
+.cajon-pie .cajon-enlace { margin-top: 0; }
+
+/* En pantallas pequeñas: marca e icono de cuenta arriba, el menú debajo en su propia fila */
+@media (max-width: 760px) {
+    .cabecera:not(.cabecera-landing) .marca { order: 1; }
+    .cabecera:not(.cabecera-landing) .cabecera-sesion { order: 2; margin-left: auto; }
+    .cabecera:not(.cabecera-landing) .cabecera-nav { order: 3; width: 100%; justify-content: flex-start; }
+}
+
+/* Botones del cajón de la cuenta: relleno y borde, como "Ir a mi panel" */
+.cajon .btn-cajon { margin-top: .7rem; background: rgba(255, 255, 255, .12); color: #fff; border: 1.5px solid rgba(255, 255, 255, .4); }
+.cajon .btn-cajon:hover { background: rgba(255, 255, 255, .2); border-color: var(--ambar); filter: none; }
+.cajon .btn-cajon.activo { border-color: var(--ambar); color: var(--ambar); }
+.cajon .btn-cajon.salir { background: rgba(179, 57, 43, .28); border-color: #e8a79c; color: #ffe3de; }
+.cajon .btn-cajon.salir:hover { background: rgba(179, 57, 43, .5); border-color: #ffb4a8; }
+.cajon-pie { border-top: 0; padding-top: 0; }
+
+/* ===== Mi cuenta: tarjeta centrada para cambiar la contraseña ===== */
+.cuenta-pagina { display: flex; justify-content: center; align-items: flex-start; padding-top: 2.5rem; }
+.cuenta-tarjeta { width: min(100%, 460px); background: var(--blanco); border-radius: 18px; padding: 2rem 2rem 1.6rem; box-shadow: 0 10px 34px rgba(91, 58, 37, .13); }
+.cuenta-tarjeta .avatar { margin: 0 auto .9rem; width: 64px; height: 64px; }
+.cuenta-tarjeta h1 { text-align: center; font: 700 1.6rem var(--display); margin: 0 0 .3rem; }
+.cuenta-tarjeta .cuenta-sub { text-align: center; color: var(--suave); font-size: .85rem; margin: 0 0 1.4rem; padding-bottom: 1.2rem; border-bottom: 1px solid var(--linea); }
+.cuenta-tarjeta .form-cuenta { margin-top: 0; gap: 1rem; }
+.cuenta-tarjeta .campo > span { font-size: .8rem; font-weight: 700; color: var(--cafe); }
+.campo-clave { position: relative; }
+.campo-clave input { padding-right: 2.8rem; height: 46px; border-radius: 10px; }
+.cuenta-tarjeta .form-cuenta input:focus { outline: 0; border-color: var(--ambar); box-shadow: 0 0 0 3px rgba(227, 166, 80, .25); }
+.ver-clave { position: absolute; top: 50%; right: .4rem; transform: translateY(-50%); width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--suave); }
+.ver-clave:hover { background: rgba(0, 0, 0, .06); color: var(--cafe); }
+.cuenta-tarjeta .btn { display: block; width: 100%; padding: .8rem; font-size: .95rem; }
+.cuenta-tarjeta .mensaje { text-align: center; }
+.cuenta-volver { display: block; text-align: center; margin-top: 1.1rem; font-size: .82rem; color: var(--suave); text-decoration: none; }
+.cuenta-volver:hover { color: var(--terracota); }
+@media (max-width: 520px) { .cuenta-pagina { padding-top: 1rem; } .cuenta-tarjeta { padding: 1.5rem 1.2rem 1.3rem; } }
+.cuenta-tarjeta .mensaje:empty { display: none; }
+
+/* ===== Panel del administrador: ajustes de presentación ===== */
+/* Periodo y "Exportar a Excel" pegados a la esquina derecha */
+.encabezado-pagina > .dash-controles { flex: 0 0 auto; max-width: none; margin-left: auto; justify-content: flex-end; }
+
+/* Tarjetas de roles: los 5 en una sola fila (en pantallas angostas se acomodan en varias) */
+#tarjetas-rol { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; }
+@media (max-width: 1100px) { #tarjetas-rol { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
+
+/* Botones de acción de las tablas (Editar / Contraseña): lado a lado, con espacio y del mismo alto */
+.acciones { gap: .6rem; align-items: center; }
+.acciones .pastilla-chica { padding: .4rem 1rem; white-space: nowrap; line-height: 1.2; }
+
+/* Menú principal: en línea mientras quepa; si se desborda, el JS añade .colapsado a la cabecera (botón ☰ + lista desplegable) */
+.cabecera-izq { display: flex; align-items: center; gap: 1rem; }
+.menu-hamburguesa { display: none; align-items: center; gap: .45rem; padding: .4rem .85rem; border: 1.5px solid var(--tinta); border-radius: 999px; background: transparent; font-size: .8rem; font-weight: 700; color: var(--tinta); }
+.menu-hamburguesa:hover, .menu-hamburguesa[aria-expanded="true"] { background: var(--tinta); color: var(--marfil); }
+header.cabecera .cabecera-nav.adaptable { flex: 1 1 0; min-width: 0; width: auto; order: 0; flex-wrap: nowrap; justify-content: center; overflow: hidden; padding: .2rem 0; margin: 0 1rem; }
+header.cabecera .cabecera-nav.adaptable .pastilla { flex: none; white-space: nowrap; }
+header.cabecera.colapsado .menu-hamburguesa { display: inline-flex; }
+header.cabecera.colapsado .cabecera-nav.adaptable { display: none; position: absolute; top: calc(100% + 6px); left: 1.5rem; margin: 0; z-index: 40; width: min(260px, calc(100vw - 3rem)); flex: none; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: .35rem; padding: .8rem; background: var(--marfil); border: 1px solid var(--linea); border-radius: 14px; box-shadow: 0 14px 34px rgba(58, 36, 24, .22); max-height: calc(100vh - 90px); overflow-y: auto; }
+header.cabecera.colapsado .cabecera-nav.adaptable.abierto { display: flex; }
+header.cabecera.colapsado .cabecera-nav.adaptable .pastilla { display: block; text-align: left; border-radius: 10px; border-color: transparent; padding: .55rem .9rem; font-size: .85rem; }
+header.cabecera.colapsado .cabecera-nav.adaptable .pastilla:hover { background: var(--durazno); color: var(--tinta); }
+header.cabecera.colapsado .cabecera-nav.adaptable .pastilla.activa { background: var(--tinta); color: var(--marfil); }
+@media (max-width: 520px) { .cabecera-izq .marca span { display: none; } .cabecera-izq { gap: .6rem; } }

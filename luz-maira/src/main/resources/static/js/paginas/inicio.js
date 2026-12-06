@@ -24,13 +24,26 @@ function cerrarLogin() {
 // Muestra la vista que corresponde: iniciar sesión, o el resumen si ya hay sesión
 function mostrarLogin() {
     document.getElementById("vista-registro").hidden = true;
+    document.getElementById("vista-2fa").hidden = true;
     document.getElementById("vista-login").hidden = usuarioActual !== null;
     document.getElementById("vista-sesion").hidden = usuarioActual === null;
 }
 
 function mostrarRegistro() {
     document.getElementById("vista-login").hidden = true;
+    document.getElementById("vista-2fa").hidden = true;
     document.getElementById("vista-registro").hidden = false;
+}
+
+// Segundo paso del inicio de sesión: pide el código de la app autenticadora
+function mostrarDobleFactor() {
+    document.getElementById("vista-login").hidden = true;
+    document.getElementById("vista-registro").hidden = true;
+    document.getElementById("vista-2fa").hidden = false;
+    const campo = document.getElementById("codigo-2fa");
+    campo.value = "";
+    document.getElementById("mensaje-2fa").innerText = "";
+    campo.focus();
 }
 
 // ---------- Acciones ----------
@@ -45,10 +58,31 @@ async function iniciarSesion() {
             throw new Error("Ingresa tu contraseña");
         }
         const sesion = await api("/api/login", "POST", { email: email, password: clave });
+        if (sesion.requiere2fa) {
+            mostrarDobleFactor();       // la contraseña es correcta; falta el código de 6 dígitos
+            return;
+        }
         console.log("Bienvenido " + sesion.nombre + " (" + sesion.rol + ")");
         location.href = sesion.panel;
     } catch (e) {
         mostrarMensaje("mensaje-login", e.message);
+    }
+}
+
+async function verificarDobleFactor() {
+    try {
+        const codigo = document.getElementById("codigo-2fa").value.trim();
+        if (!/^\d{6}$/.test(codigo)) {
+            throw new Error("Ingresa el código de 6 dígitos");
+        }
+        // true = silencioso: un código incorrecto (401) no debe sacar al usuario de esta pantalla
+        const sesion = await api("/api/login/2fa", "POST", { codigo: codigo }, true);
+        location.href = sesion.panel;
+    } catch (e) {
+        mostrarMensaje("mensaje-2fa", e.message);
+        if (e.message.includes("venció")) {
+            setTimeout(mostrarLogin, 1500);        // pasaron más de 5 minutos: vuelve a escribir la contraseña
+        }
     }
 }
 
@@ -132,6 +166,8 @@ document.addEventListener("keydown", function (evento) {
             iniciarSesion();
         } else if (!document.getElementById("vista-registro").hidden) {
             registrarse();
+        } else if (!document.getElementById("vista-2fa").hidden) {
+            verificarDobleFactor();
         }
     }
 });
@@ -237,3 +273,8 @@ Catalogo.favoritos(document.getElementById("favoritos"), "cliente", irAlCatalogo
 ["reg-nombre", "reg-apellido1", "reg-apellido2"].forEach((id) => Nombres.restringir(document.getElementById(id)));
 const campoClave = document.getElementById("reg-clave");
 campoClave.after(ClaveSegura.medidor(campoClave));
+
+// ---------- Código de 2 pasos: solo dígitos ----------
+document.getElementById("codigo-2fa").addEventListener("input", (e) => {
+    e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6);
+});

@@ -11,6 +11,10 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
+
+import com.panaderia.luz_maira.security.RolVigenteFilter;
+import com.panaderia.luz_maira.security.RolesRevocados;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -26,16 +30,19 @@ public class SecurityConfig {
     private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
 
     @Bean
-    SecurityFilterChain cadenaDeFiltros(HttpSecurity http) throws Exception {
-        http.csrf(csrf -> csrf.disable())   // la API usa JSON y sesión del mismo origen; ver README
+    SecurityFilterChain cadenaDeFiltros(HttpSecurity http, RolesRevocados revocados) throws Exception {
+        http.addFilterAfter(new RolVigenteFilter(revocados), SecurityContextHolderFilter.class)   // cierra la sesión de quien perdió su rol
+            .csrf(csrf -> csrf.disable())   // la API usa JSON y sesión del mismo origen; ver README
             .authorizeHttpRequests(auth -> auth
                 // ----- Público -----
                 .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/img/**", "/favicon.ico", "/error").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/login", "/api/registro", "/api/logout").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/login", "/api/login/2fa", "/api/registro", "/api/logout").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/categorias", "/api/productos", "/api/productos/favoritos", "/api/promociones").permitAll()   // catálogo visible sin iniciar sesión
 
                 // ----- API por rol -----
                 .requestMatchers(HttpMethod.GET, "/api/me").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/me/clave").authenticated()   // cambiar la propia contraseña: cualquier rol con sesión
+                .requestMatchers("/api/2fa/**").authenticated()                  // verificación en 2 pasos: cualquier rol con sesión
                 .requestMatchers("/api/productos/**").hasAnyRole("Administrador", "Almacenero")   // crear, editar, eliminar, imagen (el almacenero gestiona el stock igual que el admin)
                 .requestMatchers("/api/tipos-pedido").hasAnyRole("Cliente", "Cajero")
                 .requestMatchers(HttpMethod.POST, "/api/pedidos").hasAnyRole("Cliente", "Cajero")

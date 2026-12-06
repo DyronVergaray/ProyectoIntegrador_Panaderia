@@ -11,9 +11,11 @@ import org.springframework.web.server.ResponseStatusException;
 import com.panaderia.luz_maira.dao.FlotaDAO;
 import com.panaderia.luz_maira.dao.UsuarioDAO;
 import com.panaderia.luz_maira.model.UsuarioForm;
+import com.panaderia.luz_maira.security.RolesRevocados;
 
 /**
- * Crea usuarios: valida, cifra la contraseña y guarda credenciales + usuario en una transacción.
+ * Cuentas de usuario: crea usuarios (valida, cifra la contraseña, guarda credenciales + usuario en una transacción),
+ * deja que cada usuario cambie su contraseña y permite al administrador retirar el rol de una cuenta.
  * Si el rol es Entregador, también crea su ficha de Conductor enlazada a la cuenta (cada entregador tiene sus credenciales).
  */
 @Service
@@ -23,11 +25,13 @@ public class UsuarioService {
     private final UsuarioDAO dao;
     private final FlotaDAO flota;
     private final PasswordEncoder codificador;
+    private final RolesRevocados revocados;
 
-    public UsuarioService(UsuarioDAO dao, FlotaDAO flota, PasswordEncoder codificador) {
+    public UsuarioService(UsuarioDAO dao, FlotaDAO flota, PasswordEncoder codificador, RolesRevocados revocados) {
         this.dao = dao;
         this.flota = flota;
         this.codificador = codificador;
+        this.revocados = revocados;
     }
 
     /** Alta hecha por el administrador: el rol lo elige él. */
@@ -73,5 +77,52 @@ public class UsuarioService {
     @Transactional
     public int registrarCliente(UsuarioForm f) {
         return crear(f, dao.idRolPorNombre("Cliente"));
+    }
+
+    /** ¿La contraseña escrita es la actual de esta cuenta? */
+    public boolean claveActualCorrecta(int idUsuario, String clave) {
+        String cifrada = dao.claveCifrada(idUsuario);
+        return cifrada != null && codificador.matches(clave, cifrada);
+    }
+
+    /** El propio usuario cambia su contraseña (el controlador ya comprobó la actual). */
+    @Transactional
+    public void cambiarMiClave(int idUsuario, String nueva) {
+        if (claveActualCorrecta(idUsuario, nueva)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La contraseña nueva debe ser distinta de la actual");
+        }
+        dao.actualizarClave(idUsuario, codificador.encode(nueva));
+        log.info("Contraseña cambiada por su dueño: idUsuario={}", idUsuario);
+    }
+
+    /**
+     * Retira el rol de una cuenta: vuelve a ser Cliente. El correo, la contraseña y el historial se conservan;
+     * solo se pierden los permisos del rol. Devuelve el nombre del rol retirado.
+     */
+    @Transactional
+    public String retirarRol(int idAdministrador, int idUsuario) {
+        UsuarioDAO.Ficha u = dao.ficha(idUsuario);
+        if (u == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "El usuario no existe");
+        }
+        if (idUsuario == idAdministrador) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No puedes retirarte tu propio rol");
+        }
+        if ("Cliente".equals(u.rol())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Esta cuenta ya es Cliente: no tiene un rol que retirar");
+        }
+        if ("Administrador".equals(u.rol()) && dao.contarConRol(u.idRol()) <= 1) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "No se puede retirar al único administrador");
+        }
+        if ("Entregador".equals(u.rol())) {
+            if (dao.entregasPendientes(idUsuario) > 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Este entregador tiene entregas pendientes. Reasígnalas o espera a que las entregue");
+            }
+            dao.desenlazarConductor(idUsuario);
+        }
+        dao.cambiarRol(idUsuario, dao.idRolPorNombre("Cliente"));
+        revocados.registrar(idUsuario);   // si tiene sesión abierta, se le cierra en su próxima solicitud
+        log.info("Rol retirado: idUsuario={}, correo={}, rolAnterior={}, por idAdministrador={}", idUsuario, u.email(), u.rol(), idAdministrador);
+        return u.rol();
     }
 }

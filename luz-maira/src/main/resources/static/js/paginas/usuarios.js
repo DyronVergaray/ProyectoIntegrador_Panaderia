@@ -1,4 +1,4 @@
-/* ===== Admin: crear usuarios con rol y ver los registrados ===== */
+/* ===== Admin: crear usuarios con rol, ver los registrados y retirar el rol de una cuenta ===== */
 (async function () {
     await UI.listo;
     const tarjetas = document.getElementById("tarjetas-rol");
@@ -51,11 +51,32 @@
         }
     }
 
+    // Retirar rol: la cuenta vuelve a ser Cliente (conserva correo, contraseña e historial).
+    // No se ofrece en las cuentas Cliente ni en la del propio administrador.
+    async function retirarRol(u) {
+        const acepta = await UI.confirmar("¿Retirar el rol " + u.rol + "?",
+            u.nombreCompleto + " (" + u.email + ") pasará a ser Cliente y perderá los permisos de " + u.rol + ". Si tiene sesión abierta, se cerrará.",
+            "Sí, retirar rol");
+        if (!acepta) {
+            return;
+        }
+        try {
+            const respuesta = await api("/api/usuarios/" + u.id + "/rol", "DELETE");
+            UI.toast(respuesta.mensaje, true);
+            await cargarUsuarios();
+        } catch (e) {
+            UI.toast(e.message, false);
+        }
+    }
+
     async function cargarUsuarios() {
         try {
             const usuarios = await api("/api/usuarios");
-            tabla.replaceChildren(UI.tabla(["N.º", "Nombre", "Correo", "Teléfono", "Rol"],
-                usuarios.map((u) => [String(u.id), u.nombreCompleto, u.email, u.telefono || "", u.rol]), usuarios.length + " usuarios"));
+            const accion = (u) => (u.rol === "Cliente" || u.id === UI.usuario.id)
+                ? h("span", { class: "sin-accion", texto: u.rol === "Cliente" ? "—" : "Tu cuenta" })
+                : h("button", { class: "btn btn-peligro", onclick: () => retirarRol(u) }, "Retirar rol");
+            tabla.replaceChildren(UI.tabla(["N.º", "Nombre", "Correo", "Teléfono", "Rol", "Acción"],
+                usuarios.map((u) => [String(u.id), u.nombreCompleto, u.email, u.telefono || "", u.rol, accion(u)]), usuarios.length + " usuarios"));
         } catch (e) {
             UI.estado(tabla, e.message);
         }

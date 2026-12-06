@@ -31,6 +31,8 @@ function h(etiqueta, props, ...hijos) {
 }
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const ICONO_PERSONA = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg>';
+const ICONO_MENU = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
 const ICONO_BUSCAR = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg>';
 
 const UI = {
@@ -450,19 +452,82 @@ const UI = {
     },
 
     // ---------- Estructura de las pantallas internas ----------
+    // Cabecera de las pantallas internas. Las opciones se muestran en línea; solo cuando NO caben en el ancho
+    // disponible la cabecera pasa a modo "colapsado": aparece el botón ☰ Menú y las opciones se despliegan en una lista.
     cabecera(items) {
         const actual = location.pathname.split("/").pop() || "index.html";
-        return h("header", { class: "cabecera" },
-            h("a", { class: "marca", href: "index.html" },
-                h("img", { class: "logo", src: "img/Logo.png", alt: "Logo de Panadería Luz Mayra", width: "44", height: "44" }),
-                h("span", {}, h("strong", { texto: "Panaderia Luz Mayra" }), h("small", { texto: "PANADERÍA & PASTELERÍA" }))),
-            h("nav", { class: "cabecera-nav", "aria-label": "Navegación" },
-                items.map(([texto, enlace]) => h("a", {
-                    class: "pastilla" + (enlace === actual ? " activa" : "") + (texto.startsWith("←") ? " pastilla-volver" : ""),
-                    href: enlace, texto: texto }))),
-            h("div", { class: "cabecera-sesion" },
-                UI.usuario ? h("span", { class: "cabecera-usuario", texto: UI.usuario.nombre + " · " + UI.usuario.rol }) : null,
-                h("a", { class: "pastilla", href: "index.html", onclick: (e) => { e.preventDefault(); UI.cerrarSesion(); } }, "Cerrar Sesión")));
+        const marca = h("a", { class: "marca", href: "index.html" },
+            h("img", { class: "logo", src: "img/Logo.png", alt: "Logo de Panadería Luz Mayra", width: "44", height: "44" }),
+            h("span", {}, h("strong", { texto: "Panaderia Luz Mayra" }), h("small", { texto: "PANADERÍA & PASTELERÍA" })));
+        const nav = h("nav", { class: "cabecera-nav adaptable", id: "menu-principal", "aria-label": "Navegación" },
+            items.map(([texto, enlace]) => h("a", {
+                class: "pastilla" + (enlace === actual ? " activa" : "") + (texto.startsWith("←") ? " pastilla-volver" : ""),
+                href: enlace, texto: texto })));
+        const boton = h("button", { class: "menu-hamburguesa", type: "button", "aria-label": "Abrir menú", "aria-expanded": "false", "aria-controls": "menu-principal" },
+            document.importNode(new DOMParser().parseFromString(ICONO_MENU, "image/svg+xml").documentElement, true), h("span", { texto: "Menú" }));
+        const cabecera = h("header", { class: "cabecera" },
+            h("div", { class: "cabecera-izq" }, boton, marca),
+            nav,
+            // Sesión: un icono de persona que abre el cajón de la cuenta (el mismo estilo del inicio de sesión)
+            h("div", { class: "cabecera-sesion" }, UI.usuario
+                ? h("button", { class: "icono-btn icono-sesion", type: "button", "aria-label": "Mi cuenta: " + UI.usuario.nombre,
+                    onclick: UI.abrirCajonSesion }, document.importNode(new DOMParser().parseFromString(ICONO_PERSONA, "image/svg+xml").documentElement, true))
+                : h("a", { class: "pastilla", href: "index.html" }, "Iniciar sesión")));
+
+        const alternar = (abrir) => {
+            const abierto = abrir === undefined ? !nav.classList.contains("abierto") : abrir;
+            nav.classList.toggle("abierto", abierto);
+            boton.setAttribute("aria-expanded", String(abierto));
+        };
+        // ¿Caben las opciones en línea? Se prueba sin colapsar y se mide si el menú se desborda
+        const ajustar = () => {
+            cabecera.classList.remove("colapsado");
+            const desborda = items.length > 0 && nav.scrollWidth > nav.clientWidth + 1;
+            cabecera.classList.toggle("colapsado", desborda);
+            if (!desborda) {
+                alternar(false);
+            }
+        };
+        boton.onclick = (e) => { e.stopPropagation(); alternar(); };
+        document.addEventListener("click", (e) => { if (!nav.contains(e.target)) { alternar(false); } });
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape") { alternar(false); } });
+        window.addEventListener("resize", ajustar);
+        requestAnimationFrame(ajustar);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(ajustar);   // al cargar las tipografías cambia el ancho de las opciones
+        }
+        return cabecera;
+    },
+
+    // Cajón lateral de la cuenta (se construye la primera vez que se abre):
+    // saludo y rol, "Ir a mi panel", "Cambiar contraseña" y, abajo del todo, "Cerrar sesión".
+    abrirCajonSesion() {
+        let cajon = document.getElementById("cajon-sesion");
+        const fondo = document.getElementById("cajon-sesion-fondo");
+        if (!cajon) {
+            const cerrar = () => {
+                document.getElementById("cajon-sesion").classList.remove("abierto");
+                document.getElementById("cajon-sesion-fondo").hidden = true;
+            };
+            const actual = location.pathname.split("/").pop() || "index.html";
+            const panel = UI.usuario.panel.replace(/^\//, "");
+            const avatar = h("div", { class: "avatar" }, document.importNode(new DOMParser().parseFromString(ICONO_PERSONA, "image/svg+xml").documentElement, true));
+            cajon = h("aside", { class: "cajon cajon-sesion", id: "cajon-sesion", "aria-label": "Mi cuenta" },
+                h("button", { class: "cerrar", type: "button", "aria-label": "Cerrar", onclick: cerrar }, "×"),
+                avatar,
+                h("h2", { texto: "Hola, " + UI.usuario.nombre }),
+                h("p", { class: "sesion-rol", texto: UI.usuario.rol }),
+                actual === panel ? null : h("a", { class: "btn btn-ambar", href: UI.usuario.panel }, "Ir a mi panel"),
+                actual === "cuenta.html" ? null : h("a", { class: "btn btn-cajon", href: "cuenta.html" }, "Cambiar contraseña"),   // ya estás en esa pantalla
+                h("div", { class: "cajon-pie" },
+                    h("button", { class: "btn btn-cajon salir", type: "button", onclick: () => UI.cerrarSesion() }, "Cerrar sesión")));
+            document.body.append(h("div", { class: "cajon-fondo", id: "cajon-sesion-fondo", hidden: true, onclick: cerrar }), cajon);
+            document.addEventListener("keydown", (e) => { if (e.key === "Escape") { cerrar(); } });
+            return UI.abrirCajonSesion();
+        }
+        fondo.hidden = false;
+        cajon.classList.add("abierto");
+        cajon.querySelector(".cerrar").focus();
     },
 
     bloqueBuscador() {
@@ -591,7 +656,10 @@ const UI = {
             && (enlace !== "admin-productos.html" || datos.menu === "almacen" && UI.usuario.rol === "Almacenero" || datos.menu !== "almacen"));
         // El almacenero comparte el panel de productos del admin, pero con su propio menú
         const menuAlmacenero = UI.usuario.rol === "Almacenero";
-        const menu = sinPersonalizado(menuAlmacenero ? MENUS.almacen : adminEnAlmacen ? [["← Panel Admin", "admin-dashboard.html"]].concat(MENUS.almacen) : (MENUS[datos.menu] || []));
+        // "Mi cuenta" la usan todos los roles: muestra el menú de cada uno (no solo "Inicio")
+        const MENU_DE_ROL = { Cliente: "cliente", Cajero: "cajera", Almacenero: "almacen", Administrador: "admin" };
+        const claveMenu = datos.menu === "cuenta" ? (MENU_DE_ROL[UI.usuario.rol] || "ninguno") : datos.menu;
+        const menu = sinPersonalizado(menuAlmacenero ? MENUS.almacen : adminEnAlmacen ? [["← Panel Admin", "admin-dashboard.html"]].concat(MENUS.almacen) : (MENUS[claveMenu] || []));
         const cabecera = UI.cabecera(menu);
         document.body.prepend(cabecera, app);
         // El cliente y la cajera ven el slider de promociones bajo el menú

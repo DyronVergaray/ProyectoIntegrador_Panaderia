@@ -71,6 +71,24 @@ const UI = {
     // ---------- Sesión ----------
     usuario: null,                        // { id, nombre, rol, panel } del usuario que inició sesión
 
+    // Cierra la sesión tras 15 minutos sin tocar la pantalla (mismo tiempo que el servidor).
+    // Mientras haya actividad, avisa al servidor cada 5 minutos para que no venza la sesión por estar solo leyendo.
+    vigilarInactividad() {
+        const LIMITE = 15 * 60 * 1000, AVISO = 5 * 60 * 1000;
+        let ultimaActividad = Date.now(), ultimoAviso = Date.now();
+        ["mousemove", "mousedown", "keydown", "scroll", "touchstart"].forEach((tipo) =>
+            document.addEventListener(tipo, () => { ultimaActividad = Date.now(); }, { passive: true }));
+        setInterval(async () => {
+            const ahora = Date.now();
+            if (ahora - ultimaActividad >= LIMITE) {
+                await UI.cerrarSesion();
+            } else if (ultimaActividad > ultimoAviso && ahora - ultimoAviso >= AVISO) {
+                ultimoAviso = ahora;
+                try { await api("/api/me", "GET", null, true); } catch (e) { console.log(e.message); }
+            }
+        }, 30000);
+    },
+
     async cerrarSesion() {
         try {
             await api("/api/logout", "POST", null, true);
@@ -537,6 +555,7 @@ const UI = {
         } catch (e) {
             return;                       // sin sesión: api() ya llevó al inicio
         }
+        UI.vigilarInactividad();
         const partes = (datos.lateral || "").split(",").filter(Boolean);
         const lateral = h("aside", { class: "lateral", id: "lateral" });
         // El administrador que entra al almacén conserva su menú y un botón para volver a su panel
@@ -559,8 +578,12 @@ const UI = {
         const panel = datos.panel ? h("aside", { class: "panel-pedido", id: "panel", "aria-label": "Tu pedido" }) : null;
         const app = h("div", { class: "app " + (panel ? "con-panel " : "") + (datos.appclase || "") }, lateral, principal, panel);
         // "Pedido personalizado" es solo del cliente: la cajera comparte el historial pero no ve ese enlace
-        const sinPersonalizado = (lista) => UI.usuario.rol === "Cliente" ? lista : lista.filter(([, enlace]) => enlace !== "personalizado.html");
-        const menu = sinPersonalizado(adminEnAlmacen ? [["← Panel Admin", "admin-dashboard.html"]].concat(MENUS.almacen) : (MENUS[datos.menu] || []));
+        const sinPersonalizado = (lista) => lista.filter(([, enlace]) =>
+            (enlace !== "personalizado.html" || UI.usuario.rol === "Cliente")
+            && (enlace !== "admin-productos.html" || datos.menu === "almacen" && UI.usuario.rol === "Almacenero" || datos.menu !== "almacen"));
+        // El almacenero comparte el panel de productos del admin, pero con su propio menú
+        const menuAlmacenero = UI.usuario.rol === "Almacenero";
+        const menu = sinPersonalizado(menuAlmacenero ? MENUS.almacen : adminEnAlmacen ? [["← Panel Admin", "admin-dashboard.html"]].concat(MENUS.almacen) : (MENUS[datos.menu] || []));
         const cabecera = UI.cabecera(menu);
         document.body.prepend(cabecera, app);
         // El cliente y la cajera ven el slider de promociones bajo el menú

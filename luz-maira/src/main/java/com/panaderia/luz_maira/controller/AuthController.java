@@ -24,6 +24,7 @@ import com.panaderia.luz_maira.model.LoginForm;
 import com.panaderia.luz_maira.model.UsuarioForm;
 import com.panaderia.luz_maira.security.DbUserDetailsService;
 import com.panaderia.luz_maira.security.UsuarioAutenticado;
+import com.panaderia.luz_maira.service.LoginIntentosService;
 import com.panaderia.luz_maira.service.UsuarioService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -41,25 +42,38 @@ public class AuthController {
     private final DbUserDetailsService usuarios;
     private final PasswordEncoder codificador;
     private final UsuarioService servicio;
+    private final LoginIntentosService intentos;
     private final HttpSessionSecurityContextRepository repositorio = new HttpSessionSecurityContextRepository();
 
-    public AuthController(DbUserDetailsService usuarios, PasswordEncoder codificador, UsuarioService servicio) {
+    public AuthController(DbUserDetailsService usuarios, PasswordEncoder codificador, UsuarioService servicio, LoginIntentosService intentos) {
         this.usuarios = usuarios;
         this.codificador = codificador;
         this.servicio = servicio;
+        this.intentos = intentos;
     }
 
     @PostMapping("/login")
     public Map<String, Object> login(@Valid @RequestBody LoginForm form, HttpServletRequest req, HttpServletResponse res) {
+        String email = form.email().trim().toLowerCase();
+
+        // Después de 5 fallos seguidos el correo queda bloqueado unos minutos (aunque ahora escriba bien la clave)
+        long minutos = intentos.minutosDeBloqueo(email);
+        if (minutos > 0) {
+            log.warn("Inicio de sesión bloqueado por intentos fallidos: {}", email);
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Demasiados intentos fallidos. Intenta de nuevo en " + minutos + (minutos == 1 ? " minuto." : " minutos."));
+        }
+
         UsuarioAutenticado usuario;
         try {
-            usuario = (UsuarioAutenticado) usuarios.loadUserByUsername(form.email().trim().toLowerCase());
+            usuario = (UsuarioAutenticado) usuarios.loadUserByUsername(email);
         } catch (UsernameNotFoundException e) {
-            throw credencialesInvalidas();
+            throw credencialesInvalidas(email);
         }
         if (!codificador.matches(form.password(), usuario.getPassword())) {
-            throw credencialesInvalidas();
+            throw credencialesInvalidas(email);
         }
+        intentos.limpiar(email);
 
         if (req.getSession(false) != null) {
             req.changeSessionId();      // evita reutilizar una sesión anterior
@@ -98,8 +112,14 @@ public class AuthController {
         return Map.of("id", u.getId(), "nombre", u.getNombre(), "rol", u.getRol(), "panel", u.getPanel());
     }
 
-    private ResponseStatusException credencialesInvalidas() {
-        log.warn("Intento de inicio de sesión fallido");
-        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos");
+    /** Suma un fallo al correo (existan o no) y avisa cuántos intentos le quedan. */
+    private ResponseStatusException credencialesInvalidas(String email) {
+        int quedan = intentos.registrarFallo(email);
+        log.warn("Intento de inicio de sesión fallido (quedan {})", quedan);
+        if (quedan == 0) {
+            return new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos fallidos. Intenta de nuevo en "
+                    + LoginIntentosService.BLOQUEO.toMinutes() + " minutos.");
+        }
+        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos. Te " + (quedan == 1 ? "queda 1 intento." : "quedan " + quedan + " intentos."));
     }
 }

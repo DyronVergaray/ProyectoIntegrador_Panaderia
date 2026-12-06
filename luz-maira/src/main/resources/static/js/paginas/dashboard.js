@@ -2,7 +2,7 @@
 (async function () {
     await UI.listo;
 
-    const estado = { rango: "30", dias: [], productos: [], estados: [] };   // selección actual
+    const estado = { rango: "30", desde: "", hasta: "", dias: [], productos: [], estados: [] };   // selección actual
     const ESTADOS = ["Entregado", "Pendiente", "Cancelado"];
     const COLORES = { Entregado: "var(--ambar)", Pendiente: "#f08a4b", Cancelado: "var(--rosa)" };
     const UNIDADES = { Kilogramo: "kg", Gramo: "g", Litro: "L", Unidad: "u" };
@@ -35,6 +35,7 @@
     // Parámetros con la selección actual (sirven para cargar el dashboard y para exportarlo a Excel)
     function consultaActual() {
         const consulta = new URLSearchParams({ rango: estado.rango });
+        if (estado.rango === "personalizado") { consulta.set("desde", estado.desde); consulta.set("hasta", estado.hasta); }
         if (estado.dias.length) { consulta.set("dias", estado.dias.join(",")); }
         if (estado.productos.length) { consulta.set("productos", estado.productos.join(",")); }
         if (estado.estados.length) { consulta.set("estados", estado.estados.join(",")); }
@@ -196,11 +197,39 @@
         cargar();
     }
 
-    // ---------- Periodo (7 días / 30 días / este mes) ----------
+    // ---------- Periodo (7 días / 30 días / este mes / fechas manuales) ----------
     function dibujarRango() {
-        el("rango").replaceChildren(...[["7", "7 días"], ["30", "30 días"], ["mes", "Este mes"]].map(([valor, texto]) =>
+        const botones = [["7", "7 días"], ["30", "30 días"], ["mes", "Este mes"], ["personalizado", "Personalizado"]].map(([valor, texto]) =>
             h("button", { class: estado.rango === valor ? "activo" : null, "aria-pressed": estado.rango === valor,
-                onclick: () => { estado.rango = valor; estado.dias.length = 0; cargar(); } }, texto)));
+                onclick: () => {
+                    estado.rango = valor;
+                    estado.dias.length = 0;
+                    if (valor === "personalizado" && !estado.desde) {      // primera vez: parte de los últimos 30 días
+                        estado.hasta = UI.hoy();
+                        estado.desde = UI.hoy(-29);
+                    }
+                    cargar();
+                } }, texto));
+        if (estado.rango === "personalizado") {
+            botones.push(...camposFechas());
+        }
+        el("rango").replaceChildren(...botones);
+    }
+
+    // Selector manual del intervalo: dos fechas y el botón Aplicar
+    function camposFechas() {
+        const desde = h("input", { type: "date", value: estado.desde, max: UI.hoy(), "aria-label": "Fecha inicial" });
+        const hasta = h("input", { type: "date", value: estado.hasta, max: UI.hoy(), "aria-label": "Fecha final" });
+        const aplicar = () => {
+            if (!desde.value || !hasta.value) { UI.toast("Elige la fecha inicial y la final", false); return; }
+            if (desde.value > hasta.value) { UI.toast("La fecha inicial no puede ser posterior a la final", false); return; }
+            estado.desde = desde.value;
+            estado.hasta = hasta.value;
+            estado.dias.length = 0;
+            cargar();
+        };
+        return [h("span", { class: "rango-fechas" }, h("label", {}, "Del ", desde), h("label", {}, " al ", hasta),
+            h("button", { class: "activo", onclick: aplicar }, "Aplicar"))];
     }
 
     // ---------- Vistas del menú lateral ----------

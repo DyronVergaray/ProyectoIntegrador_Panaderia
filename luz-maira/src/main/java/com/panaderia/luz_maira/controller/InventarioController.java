@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.panaderia.luz_maira.dao.InventarioDAO;
+import com.panaderia.luz_maira.model.IngresoProductoForm;
 import com.panaderia.luz_maira.model.Inventario;
 import com.panaderia.luz_maira.model.MovimientoForm;
 import com.panaderia.luz_maira.model.SolicitudForm;
@@ -20,7 +21,7 @@ import com.panaderia.luz_maira.service.InventarioService;
 
 import jakarta.validation.Valid;
 
-/** /api/movimientos (registro del día) y /api/solicitudes (pedidos de productos base a proveedores). Permisos en SecurityConfig. */
+/** /api/movimientos (registro del día), /api/ingresos-productos (productos terminados de proveedores) y /api/solicitudes (pedidos de productos base a proveedores). Permisos en SecurityConfig. */
 @RestController
 @RequestMapping("/api")
 public class InventarioController {
@@ -42,6 +43,18 @@ public class InventarioController {
     public ResponseEntity<Map<String, String>> registrar(@Valid @RequestBody MovimientoForm form) {
         servicio.registrarMovimiento(form);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("mensaje", "Movimiento registrado correctamente"));
+    }
+
+    /** Ingreso directo de productos terminados de un proveedor (suma al stock del catálogo al instante). */
+    @GetMapping("/ingresos-productos")
+    public List<Inventario.IngresoProducto> ingresos() {
+        return dao.ingresosProducto();
+    }
+
+    @PostMapping("/ingresos-productos")
+    public ResponseEntity<Map<String, String>> registrarIngreso(@Valid @RequestBody IngresoProductoForm form) {
+        servicio.registrarIngresoProducto(form);
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("mensaje", "Ingreso registrado: el stock del producto se actualizó"));
     }
 
     @GetMapping("/solicitudes")

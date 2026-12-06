@@ -36,7 +36,7 @@ public class SecurityConfig {
 
                 // ----- API por rol -----
                 .requestMatchers(HttpMethod.GET, "/api/me").authenticated()
-                .requestMatchers("/api/productos/**").hasRole("Administrador")          // crear, editar, imagen
+                .requestMatchers("/api/productos/**").hasAnyRole("Administrador", "Almacenero")   // crear, editar, eliminar, imagen (el almacenero gestiona el stock igual que el admin)
                 .requestMatchers("/api/tipos-pedido").hasAnyRole("Cliente", "Cajero")
                 .requestMatchers(HttpMethod.POST, "/api/pedidos").hasAnyRole("Cliente", "Cajero")
                 .requestMatchers(HttpMethod.POST, "/api/personalizados").hasRole("Cliente")
@@ -48,7 +48,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/pedidos/*").hasAnyRole("Cliente", "Cajero", "Administrador", "Almacenero", "Despachador", "Entregador")
                 .requestMatchers(HttpMethod.GET, "/api/stock").hasAnyRole("Almacenero", "Administrador")
                 .requestMatchers("/api/materias/**", "/api/proveedores/**").hasAnyRole("Almacenero", "Administrador")   // listar, crear, editar, imagen
-                .requestMatchers("/api/asignaciones/**", "/api/movimientos/**", "/api/solicitudes/**").hasAnyRole("Almacenero", "Administrador")
+                .requestMatchers("/api/asignaciones/**", "/api/movimientos/**", "/api/solicitudes/**", "/api/ingresos-productos/**").hasAnyRole("Almacenero", "Administrador")
                 .requestMatchers("/api/despacho/**").hasRole("Despachador")        // pedidos Virtuales
                 .requestMatchers("/api/entregas/**").hasRole("Entregador")         // Delivery y Personalizados
                 .requestMatchers("/api/usuarios/**", "/api/roles", "/api/dashboard/**", "/api/entregadores/**", "/api/vehiculos/**", "/api/promociones/**", "/api/personalizados/**", "/api/personalizados").hasRole("Administrador")
@@ -61,6 +61,7 @@ public class SecurityConfig {
                 .requestMatchers("/almacen-*.html").hasAnyRole("Almacenero", "Administrador")
                 .requestMatchers("/despachador.html").hasRole("Despachador")
                 .requestMatchers("/entregador.html").hasRole("Entregador")
+                .requestMatchers("/admin-productos.html").hasAnyRole("Administrador", "Almacenero")   // mismo panel de productos para ambos
                 .requestMatchers("/admin-*.html").hasRole("Administrador")
                 .anyRequest().authenticated())
             .exceptionHandling(errores -> errores

@@ -22,6 +22,9 @@ public class InventarioDAO extends BaseDAO {
     /** Solicitud tal como está guardada (para recibirla). */
     public record SolicitudGuardada(int idMateria, int idMedicion, String unidad, BigDecimal cantidad, String estado) { }
 
+    /** Producto del catálogo: su stock (null = pan, no controla stock) y si está en la categoría "Producto eliminado". */
+    public record ProductoStock(Integer stock, boolean eliminado) { }
+
     public InventarioDAO(JdbcTemplate jdbc) {
         super(jdbc);
     }
@@ -65,6 +68,33 @@ public class InventarioDAO extends BaseDAO {
         return jdbc.update("UPDATE Materia_P SET stock = CONVERT(VARCHAR(50), CAST(ISNULL(TRY_CAST(stock AS DECIMAL(12, 2)), 0) + ? AS DECIMAL(12, 2))) "
                 + "WHERE id_materia_P = ? AND ISNULL(TRY_CAST(stock AS DECIMAL(12, 2)), 0) + ? >= 0",
                 cambio, idMateria, cambio) == 1;
+    }
+
+    // ---------- Ingreso directo de productos terminados ----------
+
+    public List<Inventario.IngresoProducto> ingresosProducto() {
+        return jdbc.query("SELECT TOP 200 i.id_ingreso, CONVERT(VARCHAR(16), i.fecha, 120), pr.nombre_proveedor, p.nombre_producto, i.cantidad, i.costo_total "
+                + "FROM Ingreso_Producto i JOIN Proveedor_identidad pr ON pr.id_proveedor = i.id_proveedor "
+                + "JOIN Producto p ON p.id_producto = i.id_producto ORDER BY i.fecha DESC, i.id_ingreso DESC",
+                (rs, n) -> new Inventario.IngresoProducto(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getInt(5), rs.getBigDecimal(6)));
+    }
+
+    /** Datos del producto para validar el ingreso; null si no existe. */
+    public ProductoStock productoStock(int idProducto) {
+        return jdbc.query("SELECT p.stock, CASE WHEN c.nombre_categoria = 'Producto eliminado' THEN 1 ELSE 0 END "
+                + "FROM Producto p JOIN Categoria_Producto c ON c.id_categoriaProducto = p.id_categoriaProducto WHERE p.id_producto = ?",
+                (rs, n) -> new ProductoStock(rs.getObject(1) == null ? null : rs.getInt(1), rs.getInt(2) == 1), idProducto)
+                .stream().findFirst().orElse(null);
+    }
+
+    /** Suma la cantidad al stock del producto del catálogo. */
+    public void sumarStockProducto(int idProducto, int cantidad) {
+        jdbc.update("UPDATE Producto SET stock = stock + ? WHERE id_producto = ?", cantidad, idProducto);
+    }
+
+    public void insertarIngresoProducto(int idProducto, int idProveedor, int cantidad, BigDecimal costoTotal) {
+        jdbc.update("INSERT INTO Ingreso_Producto (id_producto, id_proveedor, cantidad, costo_total) VALUES (?, ?, ?, ?)",
+                idProducto, idProveedor, cantidad, costoTotal);
     }
 
     // ---------- Solicitudes a proveedores ----------

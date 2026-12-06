@@ -3,6 +3,7 @@ package com.panaderia.luz_maira.service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -10,7 +11,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.panaderia.luz_maira.dao.DashboardDAO;
 import com.panaderia.luz_maira.dao.DashboardDAO.MateriaBruta;
@@ -23,6 +26,7 @@ public class DashboardService {
 
     private static final int PRODUCTOS_VISIBLES = 5;
     private static final double DIAS_MINIMOS_STOCK = 3;
+    private static final int MAX_DIAS_PERSONALIZADO = 366;      // un intervalo manual no puede pasar de un año
 
     private final DashboardDAO dao;
 
@@ -30,24 +34,46 @@ public class DashboardService {
         this.dao = dao;
     }
 
-    public Dashboard obtener(String rango, List<String> dias, List<Integer> productos, List<String> estados) {
-        return obtener(rango, dias, productos, estados, false);
+    public Dashboard obtener(String rango, String desde, String hasta, List<String> dias, List<Integer> productos, List<String> estados) {
+        return obtener(rango, desde, hasta, dias, productos, estados, false);
     }
 
-    /** completo = true entrega todos los productos y materias (para el reporte de Excel). */
-    public Dashboard obtener(String rango, List<String> dias, List<Integer> productos, List<String> estados, boolean completo) {
+    /**
+     * rango: "7", "30", "mes" o "personalizado" (en ese caso se usan las fechas manuales desde/hasta, formato AAAA-MM-DD).
+     * completo = true entrega todos los productos y materias (para el reporte de Excel).
+     */
+    public Dashboard obtener(String rango, String textoDesde, String textoHasta, List<String> dias, List<Integer> productos,
+                             List<String> estados, boolean completo) {
         LocalDate hoy = LocalDate.now();
-        LocalDate desde = switch (rango) {
-            case "7" -> hoy.minusDays(6);
-            case "mes" -> hoy.withDayOfMonth(1);
-            default -> hoy.minusDays(29);
-        };
-        int totalDias = (int) ChronoUnit.DAYS.between(desde, hoy) + 1;
+        LocalDate desde;
+        LocalDate hasta = hoy;
+        if (rango.equals("personalizado")) {
+            desde = fecha(textoDesde, "inicial");
+            hasta = fecha(textoHasta, "final");
+            if (hasta.isAfter(hoy)) {
+                hasta = hoy;                       // no hay ventas en el futuro
+            }
+            if (desde.isAfter(hasta)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha inicial no puede ser posterior a la final");
+            }
+            if (ChronoUnit.DAYS.between(desde, hasta) >= MAX_DIAS_PERSONALIZADO) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El intervalo máximo es de " + MAX_DIAS_PERSONALIZADO + " días");
+            }
+        } else {
+            desde = switch (rango) {
+                case "7" -> hoy.minusDays(6);
+                case "mes" -> hoy.withDayOfMonth(1);
+                default -> hoy.minusDays(29);
+            };
+        }
+        final LocalDate fin = hasta;                 // copia fija: las lambdas de abajo no pueden usar una variable que cambia
+        final LocalDate inicio = desde;
+        int totalDias = (int) ChronoUnit.DAYS.between(desde, hasta) + 1;
 
         // Solo se aceptan días marcados que estén dentro del periodo
         List<LocalDate> diasMarcados = (dias == null ? List.<String>of() : dias).stream()
-                .map(LocalDate::parse).filter(d -> !d.isBefore(desde) && !d.isAfter(hoy)).toList();
-        FiltroDashboard filtro = new FiltroDashboard(desde, hoy, diasMarcados,
+                .map(LocalDate::parse).filter(d -> !d.isBefore(inicio) && !d.isAfter(fin)).toList();
+        FiltroDashboard filtro = new FiltroDashboard(desde, hasta, diasMarcados,
                 productos == null ? List.of() : productos, estados == null ? List.of() : estados);
 
         // Periodo anterior de igual duración (solo se compara si no hay días marcados)
@@ -55,13 +81,22 @@ public class DashboardService {
         FiltroDashboard anterior = filtro.conPeriodo(desde.minusDays(totalDias), desde.minusDays(1));
 
         return new Dashboard(
-                new Dashboard.Rango(desde.toString(), hoy.toString(), totalDias),
+                new Dashboard.Rango(desde.toString(), hasta.toString(), totalDias),
                 indicadores(filtro, anterior, comparar),
                 ventasPorDia(filtro),
                 productos(filtro, anterior, comparar, completo),
                 dao.estados(filtro),
                 materias(filtro, completo),
                 alerta(filtro, diasMarcados.isEmpty() ? totalDias : diasMarcados.size()));
+    }
+
+    /** Lee una fecha manual; avisa con un 400 si falta o no es válida. */
+    private LocalDate fecha(String texto, String cual) {
+        try {
+            return LocalDate.parse(texto);
+        } catch (DateTimeParseException | NullPointerException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha " + cual + " no es válida");
+        }
     }
 
     // ---------- Indicadores ----------

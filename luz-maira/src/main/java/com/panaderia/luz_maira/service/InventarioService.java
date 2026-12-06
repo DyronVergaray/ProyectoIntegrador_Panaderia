@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.panaderia.luz_maira.dao.InventarioDAO;
+import com.panaderia.luz_maira.model.IngresoProductoForm;
 import com.panaderia.luz_maira.model.MovimientoForm;
 import com.panaderia.luz_maira.model.SolicitudForm;
 
@@ -68,6 +69,29 @@ public class InventarioService {
         String motivo = f.descripcion() == null || f.descripcion().isBlank() ? "" : ": " + f.descripcion().trim();
         dao.insertarMovimiento(dao.registroDeHoy(), f.idMateria(), materia.idMedicion(), f.cantidad(), f.movimiento() + motivo);
         log.info("Registro del día: {} de {} {} (producto base {})", f.movimiento(), f.cantidad(), materia.unidad(), f.idMateria());
+    }
+
+    // ---------- Ingreso directo de productos terminados ----------
+
+    /**
+     * Para proveedores que traen producto listo (ej. Inca Kola): el stock del producto del catálogo sube al instante,
+     * sin solicitud previa. Solo vale para productos que controlan stock (los panes no) y que no estén eliminados.
+     */
+    @Transactional
+    public void registrarIngresoProducto(IngresoProductoForm f) {
+        if (!dao.existeProveedor(f.idProveedor())) {
+            throw error("El proveedor no existe");
+        }
+        InventarioDAO.ProductoStock producto = dao.productoStock(f.idProducto());
+        if (producto == null || producto.eliminado()) {
+            throw error("El producto no existe o está eliminado");
+        }
+        if (producto.stock() == null) {
+            throw error("Los panes no controlan stock: elige un producto que sí lo controle");
+        }
+        dao.sumarStockProducto(f.idProducto(), f.cantidad());
+        dao.insertarIngresoProducto(f.idProducto(), f.idProveedor(), f.cantidad(), f.costoTotal());
+        log.info("Ingreso directo: +{} al producto {} (proveedor {})", f.cantidad(), f.idProducto(), f.idProveedor());
     }
 
     // ---------- Solicitudes a proveedores ----------

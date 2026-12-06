@@ -165,7 +165,9 @@ td.num, th.num { text-align: right; }
 .menu-admin h3 { font-size: .6rem; letter-spacing: .08em; color: var(--suave); margin: 0 0 .3rem; }
 .menu-admin button { text-align: left; border: 1px solid var(--linea); background: var(--marfil); border-radius: 8px; padding: .5rem .7rem; font-size: .78rem; }
 .menu-admin button.activo { background: #f9e1d8; color: var(--terracota); font-weight: 700; border-color: #f0c9bb; }
-.rango { display: flex; gap: .4rem; }
+.rango { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.rango-fechas { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-size: .68rem; }
+.rango-fechas input { border: 1px solid var(--linea); border-radius: 8px; padding: .2rem .4rem; font: inherit; background: var(--blanco); }
 .rango button { border: 0; background: var(--marfil); border-radius: 999px; padding: .25rem .75rem; font-size: .68rem; }
 .rango button.activo { background: var(--tinta); color: #fff; }
 .kpis { display: flex; flex-wrap: wrap; gap: .8rem; margin-bottom: .8rem; }

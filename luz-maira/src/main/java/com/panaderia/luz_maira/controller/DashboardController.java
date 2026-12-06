@@ -18,7 +18,7 @@ import com.panaderia.luz_maira.service.ReporteExcelService;
 
 /**
  * /api/dashboard?rango=30&dias=2026-10-01,2026-10-02&productos=3,5&estados=Entregado
- * rango: 7 | 30 | mes. Los demás parámetros son las selecciones hechas en los gráficos.
+ * rango: 7 | 30 | mes | personalizado (con desde y hasta en formato AAAA-MM-DD). Los demás parámetros son las selecciones hechas en los gráficos.
  */
 @RestController
 @RequestMapping("/api")
@@ -34,19 +34,23 @@ public class DashboardController {
 
     @GetMapping("/dashboard")
     public Dashboard dashboard(@RequestParam(defaultValue = "30") String rango,
+                               @RequestParam(required = false) String desde,
+                               @RequestParam(required = false) String hasta,
                                @RequestParam(required = false) List<String> dias,
                                @RequestParam(required = false) List<Integer> productos,
                                @RequestParam(required = false) List<String> estados) {
-        return servicio.obtener(rango, dias, productos, estados);
+        return servicio.obtener(rango, desde, hasta, dias, productos, estados);
     }
 
     /** Mismo dashboard (con los mismos filtros) convertido en un archivo Excel. */
     @GetMapping("/dashboard/excel")
     public ResponseEntity<byte[]> excel(@RequestParam(defaultValue = "30") String rango,
+                                        @RequestParam(required = false) String desde,
+                                        @RequestParam(required = false) String hasta,
                                         @RequestParam(required = false) List<String> dias,
                                         @RequestParam(required = false) List<Integer> productos,
                                         @RequestParam(required = false) List<String> estados) {
-        byte[] archivo = reporte.generar(rango, dias, productos, estados);
+        byte[] archivo = reporte.generar(rango, desde, hasta, dias, productos, estados);
         String nombre = "reporte-panaderia-" + LocalDate.now() + ".xlsx";
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(nombre).build().toString())

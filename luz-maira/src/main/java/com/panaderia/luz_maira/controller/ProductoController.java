@@ -58,8 +58,8 @@ public class ProductoController {
     }
 
     /**
-     * Catálogo (público): nadie ve los agotados excepto el administrador, que los necesita para editarlos.
-     * Solo el administrador puede filtrar por estado del stock:
+     * Catálogo (público): nadie ve los agotados excepto el administrador y el almacenero, que los necesita para editarlos.
+     * Solo el administrador y el almacenero pueden filtrar por estado del stock:
      *   pocoStock = stock menor o igual a su stock mínimo (incluye los agotados)
      *   desabastecidos = stock en 0
      * Si marca las dos, salen los productos que cumplan cualquiera de ellas.
@@ -70,8 +70,9 @@ public class ProductoController {
                                     @RequestParam(required = false) List<Integer> categorias,
                                     @RequestParam(defaultValue = "false") boolean pocoStock,
                                     @RequestParam(defaultValue = "false") boolean desabastecidos) {
-        boolean esAdmin = usuario != null && usuario.getRol().equals("Administrador");
-        return dao.buscar(q, categorias, !esAdmin, esAdmin && pocoStock, esAdmin && desabastecidos, puedeVerEliminados(usuario));
+        // El administrador y el almacenero gestionan el stock: ven agotados y pueden filtrar por estado del stock
+        boolean esGestor = puedeVerEliminados(usuario);
+        return dao.buscar(q, categorias, !esGestor, esGestor && pocoStock, esGestor && desabastecidos, esGestor);
     }
 
     @GetMapping("/productos/favoritos")

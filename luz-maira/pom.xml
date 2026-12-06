@@ -113,6 +113,21 @@
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
 			<plugin>
+    			<groupId>org.sonarsource.scanner.maven</groupId>
+    			<artifactId>sonar-maven-plugin</artifactId>
+    			<version>3.11.0.3922</version>
+			</plugin>
+			<plugin>
+    			<groupId>org.owasp</groupId>
+    			<artifactId>dependency-check-maven</artifactId>
+    			<version>11.1.0</version>
+    			<configuration>
+        			<formats>
+            			<format>HTML</format>
+        			</formats>
+    			</configuration>
+			</plugin>
+			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
 				<executions>

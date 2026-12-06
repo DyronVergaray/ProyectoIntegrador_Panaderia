@@ -40,8 +40,8 @@ public class ReporteExcelService {
         this.dashboard = dashboard;
     }
 
-    public byte[] generar(String rango, List<String> dias, List<Integer> productos, List<String> estados) {
-        Dashboard datos = dashboard.obtener(rango, dias, productos, estados, true);
+    public byte[] generar(String rango, String desde, String hasta, List<String> dias, List<Integer> productos, List<String> estados) {
+        Dashboard datos = dashboard.obtener(rango, desde, hasta, dias, productos, estados, true);
         try (XSSFWorkbook libro = new XSSFWorkbook(); ByteArrayOutputStream salida = new ByteArrayOutputStream()) {
             Estilos e = new Estilos(libro);
             hojaResumen(libro, e, datos, dias, productos, estados);

@@ -16,7 +16,7 @@ async function api(ruta, metodo, datos, silencioso) {
         respuesta = await fetch(ruta, opciones);
     } catch (e) {
         console.log(e.message);
-        throw new Error("No se pudo conectar con el servidor. Abre la página desde http://localhost:8080");
+        throw new Error("No se pudo conectar con el servidor. Verifica tu conexión o intenta más tarde.");
     }
 
     let cuerpo = null;
@@ -43,7 +43,7 @@ async function descargar(ruta, nombrePorDefecto) {
         respuesta = await fetch(ruta);
     } catch (e) {
         console.log(e.message);
-        throw new Error("No se pudo conectar con el servidor. Abre la página desde http://localhost:8080");
+        throw new Error("No se pudo conectar con el servidor. Verifica tu conexión o intenta más tarde.");
     }
     if (!respuesta.ok) {
         let cuerpo = null;

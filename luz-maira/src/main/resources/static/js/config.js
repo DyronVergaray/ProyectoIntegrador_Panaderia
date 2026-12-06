@@ -5,7 +5,7 @@ const MENUS = {
     cliente: [["Inicio", "index.html"], ["Pedido personalizado", "personalizado.html"], ["Ver Historial", "historial.html"]],
     personalizado: [["Inicio", "index.html"], ["Ver Catálogo Completo", "catalogo.html"], ["Ver Historial", "historial.html"]],
     historial: [["Inicio", "index.html"], ["Ver Catálogo Completo", "catalogo.html"], ["Pedido personalizado", "personalizado.html"]],
-    cajera: [["Inicio", "index.html"], ["Ver Historial", "historial.html"]],
+    cajera: [["Inicio", "index.html"], ["Ver Historial", "caja-historial.html"]],
     almacen: [["Productos Base", "almacen-productos.html"], ["Stock de productos", "almacen-stock.html"], ["Registro del día", "almacen-registro.html"],
         ["Solicitud Proveedores", "almacen-solicitudes.html"], ["Ingreso de productos", "almacen-ingresos.html"], ["Proveedores", "almacen-proveedores.html"],
         ["Asignación-Delivery", "almacen-asignacion.html"], ["Gestión de productos", "admin-productos.html"]],

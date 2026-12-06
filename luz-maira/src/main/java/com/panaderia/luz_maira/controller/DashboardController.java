@@ -12,7 +12,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.panaderia.luz_maira.model.Analisis;
 import com.panaderia.luz_maira.model.Dashboard;
+import com.panaderia.luz_maira.service.AnalisisService;
 import com.panaderia.luz_maira.service.DashboardService;
 import com.panaderia.luz_maira.service.ReporteExcelService;
 
@@ -26,10 +28,12 @@ public class DashboardController {
 
     private final DashboardService servicio;
     private final ReporteExcelService reporte;
+    private final AnalisisService analisis;
 
-    public DashboardController(DashboardService servicio, ReporteExcelService reporte) {
+    public DashboardController(DashboardService servicio, ReporteExcelService reporte, AnalisisService analisis) {
         this.servicio = servicio;
         this.reporte = reporte;
+        this.analisis = analisis;
     }
 
     @GetMapping("/dashboard")
@@ -40,6 +44,14 @@ public class DashboardController {
                                @RequestParam(required = false) List<Integer> productos,
                                @RequestParam(required = false) List<String> estados) {
         return servicio.obtener(rango, desde, hasta, dias, productos, estados);
+    }
+
+    /** Reportes de análisis (ventas, stock, calidad, clientes, entregas y decisiones sugeridas) del periodo elegido. */
+    @GetMapping("/dashboard/analisis")
+    public Analisis analisis(@RequestParam(defaultValue = "30") String rango,
+                             @RequestParam(required = false) String desde,
+                             @RequestParam(required = false) String hasta) {
+        return analisis.obtener(rango, desde, hasta);
     }
 
     /** Mismo dashboard (con los mismos filtros) convertido en un archivo Excel. */

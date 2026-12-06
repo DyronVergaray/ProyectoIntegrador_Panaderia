@@ -1,0 +1,57 @@
+/* =====================================================================
+   Caja (caja-historial.html)
+   Tarjetas de resumen, panel de filtros, panel del reporte y ventana del reporte de fin de turno.
+   Usa las variables de color de base.css; solo se carga en esta página.
+   ===================================================================== */
+
+/* ----- Tarjetas de resumen ----- */
+.caja-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .9rem; margin: 1.1rem 0; }
+.caja-dato { background: var(--blanco); border-radius: 12px; padding: .9rem 1.1rem; box-shadow: 0 1px 3px rgba(91, 58, 37, .08); border-left: 4px solid var(--ambar); }
+.caja-dato small { display: block; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+.caja-dato strong { display: block; font: 700 1.6rem var(--display); color: var(--cafe); line-height: 1.25; }
+.caja-dato.destacado { border-left-color: var(--terracota); }
+
+/* ----- Paneles (filtros y reporte) ----- */
+.caja-paneles { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: .9rem; margin-bottom: 1.1rem; }
+.caja-panel { background: var(--blanco); border-radius: 12px; padding: 1rem 1.2rem; box-shadow: 0 1px 3px rgba(91, 58, 37, .08); }
+.caja-panel h2 { font: 700 1.05rem var(--serif); color: var(--cafe); margin: 0 0 .7rem; }
+.caja-panel p.nota { font-size: .75rem; color: var(--suave); margin: .5rem 0 0; }
+
+.caja-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .7rem; }
+.caja-campos label span { display: block; font-size: .72rem; font-weight: 700; color: var(--cafe); margin-bottom: .25rem; }
+.caja-campos input { width: 100%; padding: .5rem .6rem; border: 1px solid var(--linea); border-radius: 8px; background: var(--marfil); font: inherit; font-size: .85rem; color: var(--tinta); }
+.caja-campos input:focus { outline: 2px solid var(--ambar); outline-offset: 1px; background: var(--blanco); }
+
+.caja-atajos { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; }
+.caja-atajos button { border: 1px solid var(--linea); background: var(--marfil); color: var(--cafe); border-radius: 999px; padding: .25rem .8rem; font-size: .75rem; font-weight: 700; cursor: pointer; }
+.caja-atajos button:hover { background: var(--durazno); border-color: var(--ambar); }
+
+.caja-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .9rem; }
+.caja-acciones .btn { padding: .5rem 1.3rem; font-size: .82rem; }
+.caja-acciones .enlace-suave { background: none; border: 0; color: var(--suave); font-size: .8rem; text-decoration: underline; cursor: pointer; }
+
+/* ----- Interruptor "Solo mis ventas" ----- */
+.caja-interruptor { display: flex; align-items: center; gap: .6rem; font-size: .85rem; font-weight: 700; color: var(--cafe); cursor: pointer; margin-bottom: .8rem; }
+.caja-interruptor input { position: absolute; opacity: 0; pointer-events: none; }
+.caja-interruptor i { position: relative; flex: none; width: 40px; height: 22px; border-radius: 999px; background: var(--linea); transition: background .15s; }
+.caja-interruptor i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--blanco); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .15s; }
+.caja-interruptor input:checked + i { background: var(--verde); }
+.caja-interruptor input:checked + i::after { transform: translateX(18px); }
+.caja-interruptor input:focus-visible + i { outline: 2px solid var(--ambar); outline-offset: 2px; }
+.caja-panel .btn-reporte { width: 100%; }
+
+/* ----- Ventana del reporte ----- */
+.reporte-datos { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin: .8rem 0; }
+.reporte-datos div { background: var(--blanco); border: 1px solid var(--linea); border-radius: 10px; padding: .6rem .8rem; text-align: center; }
+.reporte-datos small { display: block; font-size: .65rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
+.reporte-datos strong { font: 700 1.3rem var(--display); color: var(--cafe); }
+.reporte-datos .total strong { color: var(--terracota); }
+.reporte-meta { font-size: .8rem; color: var(--suave); margin: 0 0 .2rem; }
+.reporte-meta b { color: var(--tinta); }
+.reporte-lista { max-height: 45vh; overflow-y: auto; margin-top: .4rem; }
+.reporte-pie { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1rem; }
+
+@media (max-width: 800px) {
+    .caja-paneles { grid-template-columns: 1fr; }
+    .reporte-datos { grid-template-columns: 1fr; }
+}

@@ -44,28 +44,9 @@ public class DashboardService {
      */
     public Dashboard obtener(String rango, String textoDesde, String textoHasta, List<String> dias, List<Integer> productos,
                              List<String> estados, boolean completo) {
-        LocalDate hoy = LocalDate.now();
-        LocalDate desde;
-        LocalDate hasta = hoy;
-        if (rango.equals("personalizado")) {
-            desde = fecha(textoDesde, "inicial");
-            hasta = fecha(textoHasta, "final");
-            if (hasta.isAfter(hoy)) {
-                hasta = hoy;                       // no hay ventas en el futuro
-            }
-            if (desde.isAfter(hasta)) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha inicial no puede ser posterior a la final");
-            }
-            if (ChronoUnit.DAYS.between(desde, hasta) >= MAX_DIAS_PERSONALIZADO) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El intervalo máximo es de " + MAX_DIAS_PERSONALIZADO + " días");
-            }
-        } else {
-            desde = switch (rango) {
-                case "7" -> hoy.minusDays(6);
-                case "mes" -> hoy.withDayOfMonth(1);
-                default -> hoy.minusDays(29);
-            };
-        }
+        LocalDate[] periodo = periodo(rango, textoDesde, textoHasta);
+        LocalDate desde = periodo[0];
+        LocalDate hasta = periodo[1];
         final LocalDate fin = hasta;                 // copia fija: las lambdas de abajo no pueden usar una variable que cambia
         final LocalDate inicio = desde;
         int totalDias = (int) ChronoUnit.DAYS.between(desde, hasta) + 1;
@@ -88,6 +69,36 @@ public class DashboardService {
                 dao.estados(filtro),
                 materias(filtro, completo),
                 alerta(filtro, diasMarcados.isEmpty() ? totalDias : diasMarcados.size()));
+    }
+
+    /**
+     * Convierte el rango elegido ("7", "30", "mes" o "personalizado") en las fechas [desde, hasta].
+     * Lo usan este servicio y el reporte de análisis, para que ambos miren exactamente el mismo periodo.
+     */
+    public LocalDate[] periodo(String rango, String textoDesde, String textoHasta) {
+        LocalDate hoy = LocalDate.now();
+        LocalDate desde;
+        LocalDate hasta = hoy;
+        if (rango.equals("personalizado")) {
+            desde = fecha(textoDesde, "inicial");
+            hasta = fecha(textoHasta, "final");
+            if (hasta.isAfter(hoy)) {
+                hasta = hoy;                       // no hay ventas en el futuro
+            }
+            if (desde.isAfter(hasta)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha inicial no puede ser posterior a la final");
+            }
+            if (ChronoUnit.DAYS.between(desde, hasta) >= MAX_DIAS_PERSONALIZADO) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El intervalo máximo es de " + MAX_DIAS_PERSONALIZADO + " días");
+            }
+        } else {
+            desde = switch (rango) {
+                case "7" -> hoy.minusDays(6);
+                case "mes" -> hoy.withDayOfMonth(1);
+                default -> hoy.minusDays(29);
+            };
+        }
+        return new LocalDate[]{desde, hasta};
     }
 
     /** Lee una fecha manual; avisa con un 400 si falta o no es válida. */

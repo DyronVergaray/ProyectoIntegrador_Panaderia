@@ -1,16 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Registro del sistema con Logback. Se generan tres salidas:
-    - Consola ................ todo lo que pasa mientras la app corre.
+  Registro del sistema con Logback. Formato de cada línea:   HH:mm:ss NIVEL mensaje
+      14:10:40 WARN Memoria al 91 %
+      14:11:20 ERROR Disco lleno: reporte no guardado
+  Niveles: INFO = normal, WARN = advertencia, ERROR = crítico (coinciden con Info / Warn / Critical de la tabla de monitoreo).
+  Salidas:
+    - Consola ................ lo que pasa mientras la app corre (sin trazas largas, para que se lea fácil).
     - logs/luz-maira.log ..... actividad general (inicios de sesión, pedidos, productos, reportes...).
-    - logs/errores.log ....... SOLO advertencias y errores (WARN y ERROR), con la traza completa del fallo.
-  Los archivos rotan por día y por tamaño, y se borran solos pasados 30 días.
+    - logs/errores.log ....... SOLO WARN y ERROR, y aquí SÍ se guarda la traza completa del fallo para poder corregirlo.
+  Los archivos rotan por día (el nombre del archivo lleva la fecha) y se borran solos pasados 30 días.
 -->
 <configuration>
 
     <!-- Carpeta de logs: sale de application.properties (app.logs.carpeta) -->
     <springProperty scope="context" name="CARPETA_LOGS" source="app.logs.carpeta" defaultValue="logs"/>
-    <property name="PATRON" value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"/>
+
+    <!-- Línea corta, sin traza -->
+    <property name="PATRON" value="%d{HH:mm:ss} %level %msg%nopex%n"/>
+    <!-- Igual, pero con la traza del error debajo (solo para errores.log) -->
+    <property name="PATRON_CON_TRAZA" value="%d{HH:mm:ss} %level %msg%n"/>
 
     <appender name="CONSOLA" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
@@ -34,7 +42,7 @@
         </encoder>
     </appender>
 
-    <!-- Solo problemas: WARN y ERROR -->
+    <!-- Solo problemas: WARN y ERROR, con traza completa -->
     <appender name="ERRORES" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
             <level>WARN</level>
@@ -47,15 +55,16 @@
             <totalSizeCap>200MB</totalSizeCap>
         </rollingPolicy>
         <encoder>
-            <pattern>${PATRON}</pattern>
+            <pattern>${PATRON_CON_TRAZA}</pattern>
             <charset>UTF-8</charset>
         </encoder>
     </appender>
 
-    <!-- Nuestro código registra con más detalle -->
-    <logger name="com.panaderia.luz_maira" level="DEBUG"/>
+    <!-- Nuestro código: desde INFO. Spring, Hibernate, Tomcat, MongoDB...: solo si hay advertencias o errores -->
+    <logger name="com.panaderia.luz_maira" level="INFO"/>
+    <logger name="org.springframework.boot.web.embedded.tomcat.TomcatWebServer" level="INFO"/>
 
-    <root level="INFO">
+    <root level="WARN">
         <appender-ref ref="CONSOLA"/>
         <appender-ref ref="ARCHIVO"/>
         <appender-ref ref="ERRORES"/>

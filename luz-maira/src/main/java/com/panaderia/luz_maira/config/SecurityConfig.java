@@ -38,6 +38,7 @@ public class SecurityConfig {
                 .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/img/**", "/favicon.ico", "/error").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/login", "/api/login/2fa", "/api/registro", "/api/logout").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/categorias", "/api/productos", "/api/productos/favoritos", "/api/promociones").permitAll()   // catálogo visible sin iniciar sesión
+                .requestMatchers(HttpMethod.HEAD, "/api/categorias", "/api/productos", "/api/productos/favoritos", "/api/promociones").permitAll()   // UptimeRobot revisa con HEAD (monitoreo)
 
                 // ----- API por rol -----
                 .requestMatchers(HttpMethod.GET, "/api/me").authenticated()
@@ -51,7 +52,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/personalizados/*/cancelar").hasRole("Cliente")
                 .requestMatchers("/api/calificaciones/**").hasRole("Cliente")
                 .requestMatchers(HttpMethod.GET, "/api/pedidos/mios").hasRole("Cliente")
-                .requestMatchers(HttpMethod.GET, "/api/pedidos").hasAnyRole("Cajero", "Administrador")
+                .requestMatchers(HttpMethod.GET, "/api/pedidos").hasRole("Administrador")   // historial completo: la cajera usa /api/caja/ventas (solo presenciales)
                 .requestMatchers(HttpMethod.GET, "/api/pedidos/*").hasAnyRole("Cliente", "Cajero", "Administrador", "Almacenero", "Despachador", "Entregador")
                 .requestMatchers(HttpMethod.GET, "/api/stock").hasAnyRole("Almacenero", "Administrador")
                 .requestMatchers("/api/materias/**", "/api/proveedores/**").hasAnyRole("Almacenero", "Administrador")   // listar, crear, editar, imagen
@@ -59,12 +60,13 @@ public class SecurityConfig {
                 .requestMatchers("/api/despacho/**").hasRole("Despachador")        // pedidos Virtuales
                 .requestMatchers("/api/entregas/**").hasRole("Entregador")         // Delivery y Personalizados
                 .requestMatchers("/api/usuarios/**", "/api/roles", "/api/dashboard/**", "/api/entregadores/**", "/api/vehiculos/**", "/api/promociones/**", "/api/personalizados/**", "/api/personalizados").hasRole("Administrador")
+                .requestMatchers("/api/caja/**").hasRole("Cajero")                 // historial presencial y reporte de fin de turno
                 .requestMatchers("/api/**").denyAll()
 
                 // ----- Páginas por rol -----
                 .requestMatchers("/catalogo.html", "/personalizado.html").hasRole("Cliente")
-                .requestMatchers("/historial.html").hasAnyRole("Cliente", "Cajero")
-                .requestMatchers("/cajera.html").hasRole("Cajero")
+                .requestMatchers("/historial.html").hasRole("Cliente")
+                .requestMatchers("/cajera.html", "/caja-historial.html").hasRole("Cajero")
                 .requestMatchers("/almacen-*.html").hasAnyRole("Almacenero", "Administrador")
                 .requestMatchers("/despachador.html").hasRole("Despachador")
                 .requestMatchers("/entregador.html").hasRole("Entregador")

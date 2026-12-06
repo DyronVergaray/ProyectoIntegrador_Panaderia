@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;700&family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
     <link rel="icon" type="image/png" href="img/favicon.png">
-    <link rel="stylesheet" href="css/estilos.css?v=20">
+    <link rel="stylesheet" href="css/estilos.css?v=31">
 </head>
 <body class="" data-menu="admin" data-lateral="" data-appclase="app-admin">
 <main class="principal" id="principal">
@@ -17,6 +17,13 @@
 <p class="sub">Haz clic en una barra, un producto o un estado para filtrar todo el tablero. Con Ctrl o Mayús puedes elegir varios.</p>
 <div class="filtros-activos" id="filtros-activos" hidden></div>
 <div class="kpis"><div class="kpi" data-vistas="ventas"><small>Ventas totales</small><strong id="kpi-ventas">—</strong><small class="sub-kpi" id="kpi-ventas-sub"></small></div><div class="kpi" data-vistas="pedidos"><small>Pedidos entregados</small><strong id="kpi-pedidos">—</strong><small class="sub-kpi" id="kpi-pedidos-sub"></small></div><div class="kpi" data-vistas="pedidos ventas"><small>Clientes atendidos</small><strong id="kpi-clientes">—</strong><small class="sub-kpi" id="kpi-clientes-sub"></small></div></div>
+<div class="kpis">
+  <div class="kpi" data-vistas="ventas"><small>Ticket promedio</small><strong id="kx-ticket">—</strong><small class="sub-kpi" id="kx-ticket-sub"></small></div>
+  <div class="kpi" data-vistas="pedidos"><small>Cancelaciones</small><strong id="kx-cancel">—</strong><small class="sub-kpi" id="kx-cancel-sub"></small></div>
+  <div class="kpi" data-vistas="calidad"><small>Calificación de clientes</small><strong id="kx-calif">—</strong><small class="sub-kpi" id="kx-calif-sub"></small></div>
+  <div class="kpi" data-vistas="inventario"><small>Gasto en proveedores</small><strong id="kx-gasto">—</strong><small class="sub-kpi" id="kx-gasto-sub"></small></div>
+  <div class="kpi" data-vistas="pedidos"><small>Pedidos atrasados</small><strong id="kx-atraso">—</strong><small class="sub-kpi" id="kx-atraso-sub"></small></div>
+</div>
 <div class="dash-fila">
   <div class="panel-dash" data-vistas="ventas"><h3>Tendencia de ventas</h3><p class="sub">Ingresos diarios del periodo</p><div class="barras" id="barras" role="group" aria-label="Ventas por día"></div><div class="barras-dias" id="barras-dias"></div></div>
   <div class="panel-dash ranking" data-vistas="produccion"><h3>Más vendidos</h3><p class="sub">Unidades en el periodo</p><div id="ranking"></div></div>
@@ -26,11 +33,43 @@
   <div class="panel-dash" data-vistas="ventas produccion"><h3>Rendimiento por producto <button class="enlace" id="btn-reporte">Descargar Excel →</button></h3><div class="tabla-scroll" id="rendimiento"></div></div>
   <div class="panel-dash" data-vistas="inventario"><h3>Materias primas</h3><p class="sub">Mayor consumo frente al inventario</p><div id="materias"></div><div class="alerta" id="alerta" hidden></div></div>
 </div>
+<div class="dash-fila" data-vistas="ventas">
+  <div class="panel-dash" data-vistas="ventas"><h3>Ventas por categoría</h3><p class="sub">Qué parte del ingreso aporta cada tipo de producto</p><div id="categorias"></div></div>
+  <div class="panel-dash" data-vistas="ventas"><h3>Ventas por día de la semana</h3><p class="sub">Promedio por día: el más alto está resaltado</p><div id="dias-semana"></div></div>
+</div>
+<div class="dash-fila" data-vistas="pedidos ventas">
+  <div class="panel-dash" data-vistas="pedidos ventas"><h3>Tipos de pedido</h3><p class="sub">Dónde se hacen las ventas y dónde se cancelan</p><div class="tabla-scroll" id="tipos"></div></div>
+  <div class="panel-dash" data-vistas="pedidos"><h3>Horas más pedidas</h3><p class="sub">Hora de entrega o recojo elegida por el cliente (cantidad de pedidos)</p><div id="horas"></div></div>
+</div>
+<div class="dash-fila" data-vistas="pedidos">
+  <div class="panel-dash" data-vistas="pedidos"><h3>Entregas</h3><p class="sub">Rendimiento de cada entregador y pedidos con fecha vencida</p><div class="tabla-scroll" id="entregas"></div></div>
+  <div class="panel-dash" data-vistas="pedidos"><h3>Pedidos personalizados</h3><p class="sub">Solicitudes a medida recibidas en el periodo</p><div id="personalizados"></div></div>
+</div>
+<div class="dash-fila" data-vistas="produccion">
+  <div class="panel-dash" data-vistas="produccion"><h3>Productos por agotarse</h3><p class="sub">Agotados, bajo su mínimo o con menos de 7 días de stock al ritmo de venta</p><div class="tabla-scroll" id="riesgo"></div></div>
+  <div class="panel-dash" data-vistas="produccion"><h3>Productos sin ventas</h3><p class="sub">Candidatos a promoción o a retirarse del catálogo</p><div class="tabla-scroll" id="sin-ventas"></div></div>
+</div>
+<div class="dash-fila" data-vistas="produccion ventas">
+  <div class="panel-dash" data-vistas="produccion ventas"><h3>Promociones aplicadas</h3><p class="sub">Cuánto se regaló y en cuántos pedidos</p><div class="tabla-scroll" id="promos"></div></div>
+</div>
+<div class="dash-fila segunda" data-vistas="inventario">
+  <div class="panel-dash" data-vistas="inventario"><h3>Estado de materias primas</h3><p class="sub">Ordenadas de la más urgente a la menos: cuánto queda y para cuántos días alcanza</p><div class="tabla-scroll" id="materias-detalle"></div></div>
+  <div class="panel-dash" data-vistas="inventario"><h3>Gasto en proveedores</h3><p class="sub">Materias primas solicitadas y productos ingresados</p><div id="gastos"></div></div>
+</div>
+<div class="dash-fila" data-vistas="calidad">
+  <div class="panel-dash" data-vistas="calidad"><h3>Calificaciones de los clientes</h3><p class="sub">Promedio de los pedidos entregados y calificados en el periodo</p><div id="calidad-resumen"></div></div>
+  <div class="panel-dash" data-vistas="calidad"><h3>Comentarios recientes</h3><p class="sub">Lo que dicen los clientes con sus palabras</p><div id="calidad-comentarios"></div></div>
+</div>
+<div class="dash-fila" data-vistas="clientes">
+  <div class="panel-dash" data-vistas="clientes"><h3>Clientes nuevos y recurrentes</h3><p class="sub">Si la gente vuelve a comprar</p><div id="clientes-resumen"></div></div>
+  <div class="panel-dash" data-vistas="clientes"><h3>Mejores clientes</h3><p class="sub">Los que más compraron en el periodo</p><div class="tabla-scroll" id="clientes-top"></div></div>
+</div>
 </main>
     <script src="js/config.js"></script>
     <script src="js/api.js"></script>
-    <script src="js/ui.js?v=20"></script>
+    <script src="js/ui.js?v=31"></script>
     <script src="js/lib/sweetalert2.all.min.js"></script>
-    <script src="js/paginas/dashboard.js?v=20"></script>
+    <script src="js/paginas/dashboard-analisis.js?v=32"></script>
+    <script src="js/paginas/dashboard.js?v=31"></script>
 </body>
 </html>

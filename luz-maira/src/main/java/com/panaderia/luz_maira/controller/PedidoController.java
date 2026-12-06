@@ -64,7 +64,7 @@ public class PedidoController {
     }
 
     /**
-     * Todos los pedidos (cajera y administrador). Sin parámetros devuelve los más recientes.
+     * Todos los pedidos (solo administrador; la cajera usa /api/caja/ventas). Sin parámetros devuelve los más recientes.
      * Filtros opcionales: q (N.º, código, cliente o correo), tipo, estado, desde / hasta (AAAA-MM-DD),
      * orden (fecha | codigo) y dir (asc | desc).
      */
@@ -86,6 +86,10 @@ public class PedidoController {
             throw new EmptyResultDataAccessException(1);
         }
         Pedidos.Detalle detalle = dao.detalle(id);
+        // La cajera solo puede abrir ventas presenciales
+        if (usuario.getRol().equals("Cajero") && !detalle.tipo().equals("Presencial")) {
+            throw new EmptyResultDataAccessException(1);
+        }
         // Si es un pedido personalizado, se agregan las características que el cliente llenó en el formulario (MongoDB)
         if (detalle.tipo().equals("Personalizado")) {
             try {

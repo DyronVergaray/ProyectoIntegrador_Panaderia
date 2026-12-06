@@ -6,7 +6,7 @@
     const ESTADOS = ["Entregado", "Pendiente", "Cancelado"];
     const COLORES = { Entregado: "var(--ambar)", Pendiente: "#f08a4b", Cancelado: "var(--rosa)" };
     const UNIDADES = { Kilogramo: "kg", Gramo: "g", Litro: "L", Unidad: "u" };
-    const VISTAS = [["resumen", "Resumen"], ["ventas", "Ventas"], ["pedidos", "Pedidos"], ["produccion", "Producción"], ["inventario", "Inventario"]];
+    const VISTAS = [["resumen", "Resumen"], ["ventas", "Ventas"], ["pedidos", "Pedidos"], ["produccion", "Producción"], ["inventario", "Inventario"], ["calidad", "Calidad"], ["clientes", "Clientes"]];
     let datos = null;
     let vista = "resumen";
     const el = (id) => document.getElementById(id);
@@ -55,7 +55,15 @@
         }
     }
 
+    // Solo el periodo: los reportes de análisis no dependen de las barras o estados marcados
+    function consultaPeriodo() {
+        const consulta = new URLSearchParams({ rango: estado.rango });
+        if (estado.rango === "personalizado") { consulta.set("desde", estado.desde); consulta.set("hasta", estado.hasta); }
+        return consulta.toString();
+    }
+
     function dibujar() {
+        Analisis.cargar(consultaPeriodo());        // no espera: los reportes nuevos se dibujan cuando lleguen
         dibujarIndicadores();
         dibujarTendencia();
         dibujarRanking();
@@ -235,7 +243,8 @@
     // ---------- Vistas del menú lateral ----------
     function aplicarVista() {
         document.querySelectorAll("[data-vistas]").forEach((panel) => {
-            panel.hidden = vista !== "resumen" && !panel.dataset.vistas.split(" ").includes(vista);
+            // En "Resumen" se ven los paneles generales; los de detalle (data-resumen="no") solo en su pestaña
+            panel.hidden = vista === "resumen" ? panel.dataset.resumen === "no" : !panel.dataset.vistas.split(" ").includes(vista);
         });
         document.querySelectorAll("#lateral .menu-admin button").forEach((b) => {
             b.className = b.dataset.vista === vista ? "activo" : "";
@@ -243,9 +252,7 @@
     }
 
     el("lateral").append(h("div", { class: "menu-admin" }, h("h3", { texto: "ADMINISTRACIÓN" }),
-        VISTAS.map(([clave, texto]) => h("button", { "data-vista": clave, onclick: () => { vista = clave; aplicarVista(); } }, texto)),
-        h("a", { href: "admin-productos.html", texto: "Productos" }),
-        h("a", { href: "almacen-productos.html", texto: "Almacén" })));
+        VISTAS.map(([clave, texto]) => h("button", { "data-vista": clave, onclick: () => { vista = clave; aplicarVista(); } }, texto))));
 
     // ---------- Exportar a Excel (lo genera el servidor con Apache POI, con los filtros marcados) ----------
     async function exportarExcel() {

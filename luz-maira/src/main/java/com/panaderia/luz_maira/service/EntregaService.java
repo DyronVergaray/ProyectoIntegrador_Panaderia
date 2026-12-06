@@ -28,10 +28,12 @@ public class EntregaService {
 
     private final EntregaDAO dao;
     private final FlotaDAO flota;
+    private final CodigoIntentosService intentos;
 
-    public EntregaService(EntregaDAO dao, FlotaDAO flota) {
+    public EntregaService(EntregaDAO dao, FlotaDAO flota, CodigoIntentosService intentos) {
         this.dao = dao;
         this.flota = flota;
+        this.intentos = intentos;
     }
 
     // ---------- Listados (cada pantalla muestra los estados con sus propios nombres) ----------
@@ -128,10 +130,28 @@ public class EntregaService {
         if (!ficha.estado().equals("Pendiente")) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Este pedido ya fue entregado o cancelado");
         }
-        if (ficha.codigo() == null || !ficha.codigo().equals(codigo)) {
-            log.warn("Código incorrecto al confirmar el pedido {}", idPedido);
-            throw error("El código no coincide con el del pedido");
+        // 1) ¿El pedido está bloqueado por demasiados intentos? Ni siquiera se compara el código.
+        long minutos = intentos.minutosDeBloqueo(idPedido);
+        if (minutos > 0) {
+            throw bloqueado(minutos);
         }
+        // 2) Código incorrecto: se cuenta el intento (máximo 3 por pedido)
+        if (ficha.codigo() == null || !ficha.codigo().equals(codigo)) {
+            int quedan = intentos.registrarFallo(idPedido);
+            log.warn("Código incorrecto al confirmar el pedido {} (quedan {} intentos)", idPedido, quedan);
+            if (quedan == 0) {
+                throw bloqueado(CodigoIntentosService.BLOQUEO.toMinutes());
+            }
+            throw error("El código no coincide con el del pedido. Te " + (quedan == 1 ? "queda 1 intento." : "quedan " + quedan + " intentos."));
+        }
+        intentos.limpiar(idPedido);          // código correcto: el contador vuelve a cero
+    }
+
+    /** 429: el pedido quedó bloqueado tras CodigoIntentosService.MAX_INTENTOS códigos incorrectos. */
+    private ResponseStatusException bloqueado(long minutos) {
+        return new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Pedido bloqueado por "
+                + CodigoIntentosService.MAX_INTENTOS + " intentos con código incorrecto. Vuelve a intentar en "
+                + minutos + (minutos == 1 ? " minuto." : " minutos."));
     }
 
     private EntregaDAO.Ficha ficha(int idPedido) {

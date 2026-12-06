@@ -596,3 +596,34 @@ td:has(> .acciones) { width: 1%; white-space: nowrap; text-align: right; }
 .ficha-respuesta { margin-top: .9rem; padding: .6rem .8rem; border-radius: 8px; background: var(--verde-fondo); color: var(--verde); font-size: .82rem; }
 .ficha-respuesta p { margin: .1rem 0; }
 @media (max-width: 560px) { .fichas { grid-template-columns: 1fr; } }
+
+/* ===== Medidor de seguridad de la contraseña (js/validaciones.js): barra de 3 niveles + requisitos ===== */
+.medidor { position: relative; margin: -.2rem 0 .8rem; font-size: .75rem; text-align: left; }
+.medidor[hidden] { display: none; }
+.medidor-barra { height: 8px; border-radius: 999px; background: var(--linea); overflow: hidden; }
+.medidor-relleno { height: 100%; width: 0; border-radius: 999px; background: #c0392b; transition: width .2s ease, background-color .2s ease; }
+.medidor[data-nivel="0"] .medidor-relleno { width: 33%; background: #c0392b; }   /* rojo: inseguro */
+.medidor[data-nivel="1"] .medidor-relleno { width: 66%; background: #e0a100; }   /* amarillo: seguro */
+.medidor[data-nivel="2"] .medidor-relleno { width: 100%; background: #2e8b3d; }  /* verde: muy seguro */
+.medidor-nivel { margin: .3rem 0 .2rem; font-weight: 700; color: var(--suave); }
+.medidor[data-nivel="0"] .medidor-nivel { color: #b3392b; }
+.medidor[data-nivel="1"] .medidor-nivel { color: #8a6100; }
+.medidor[data-nivel="2"] .medidor-nivel { color: var(--verde); }
+/* La lista de requisitos "flota" debajo de la barra (no empuja el formulario) y solo se ve con el campo seleccionado.
+   pointer-events: none deja pasar los clics a lo que haya debajo (por ejemplo el botón Crear cuenta). */
+.medidor-lista { display: none; list-style: none; margin: 0; padding: .45rem .6rem; color: var(--suave); position: absolute;
+    left: 0; right: 0; top: 100%; z-index: 5; background: var(--blanco); border: 1px solid var(--linea); border-radius: 8px;
+    box-shadow: 0 6px 16px rgba(58, 36, 24, .2); pointer-events: none; }
+.medidor[data-foco="si"] .medidor-lista { display: block; }
+.medidor-lista li { margin: .1rem 0; font-weight: 400; }
+.medidor-lista li.ok { color: var(--verde); font-weight: 700; }
+/* En el cajón de sesión el fondo es oscuro: colores más claros */
+.cajon .medidor { margin: -.3rem 0 .9rem; }
+.cajon .medidor-barra { background: rgba(255, 255, 255, .2); }
+.cajon .medidor[data-nivel="0"] .medidor-nivel { color: #ffb4a8; }
+.cajon .medidor[data-nivel="1"] .medidor-nivel { color: #ffd76a; }
+.cajon .medidor[data-nivel="2"] .medidor-nivel { color: #9be6a8; }
+.cajon .medidor-nivel { color: rgba(255, 255, 255, .75); }
+.cajon .medidor-lista { color: rgba(255, 255, 255, .8); background: var(--cafe-claro); border-color: rgba(255, 255, 255, .2); }
+.cajon .medidor-lista li.ok { color: #c8f0cf; }
+@media (prefers-reduced-motion: reduce) { .medidor-relleno { transition: none; } }

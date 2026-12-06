@@ -364,7 +364,8 @@ const UI = {
     },
 
     // Formulario en ventana.
-    // campos: { id, etiqueta, tipo (text|number|select|password|imagen...), opciones:[{valor,texto}], placeholder, requerido, maxlength, accept }
+    // campos: { id, etiqueta, tipo (text|number|select|password|imagen...), opciones:[{valor,texto}], placeholder, requerido, maxlength, accept,
+    //            soloLetras (nombres: solo letras), medidor (contraseña: barra de seguridad) }
     // alCambiar(controles, etiquetas): se llama cuando cambia un campo y al abrir (sirve para mostrar u ocultar campos).
     // ancho: "doble" muestra los campos en 2 columnas (un campo con completo: true ocupa las 2)
     modalForm({ id, titulo, etiqueta, campos, boton, alGuardar, alCambiar, ancho }) {
@@ -383,7 +384,11 @@ const UI = {
                 : h("input", { type: c.tipo || "text", placeholder: c.placeholder, maxlength: c.maxlength, min: c.min, step: c.step });
             control.onchange = () => { if (alCambiar) { alCambiar(controles, etiquetas); } };
             controles[c.id] = control;
-            etiquetas[c.id] = h("label", { class: "campo" + (c.completo ? " completo" : "") }, h("span", { texto: c.etiqueta }), control);
+            if (c.soloLetras) {
+                Nombres.restringir(control);                    // nombres: no deja escribir emojis ni símbolos
+            }
+            etiquetas[c.id] = h("label", { class: "campo" + (c.completo ? " completo" : "") }, h("span", { texto: c.etiqueta }), control,
+                c.medidor ? ClaveSegura.medidor(control) : null);   // contraseñas: barra de seguridad + requisitos
             return etiquetas[c.id];
         });
 
@@ -424,6 +429,9 @@ const UI = {
                         zonas[c.id].reiniciar(valor || null);
                     } else {
                         controles[c.id].value = valor;
+                        if (c.medidor) {
+                            controles[c.id].dispatchEvent(new Event("input"));   // reinicia la barra de la contraseña
+                        }
                     }
                 }
                 mensaje.innerText = "";

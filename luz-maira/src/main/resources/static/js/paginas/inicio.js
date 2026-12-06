@@ -65,14 +65,20 @@ async function registrarse() {
         if (datos.primerNombre === "" || datos.primerApellido === "") {
             throw new Error("Ingresa tu nombre y tu primer apellido");
         }
+        const errorNombre = Nombres.error(datos.primerNombre, "El nombre") || Nombres.error(datos.primerApellido, "El primer apellido")
+            || Nombres.error(datos.segundoApellido, "El segundo apellido");
+        if (errorNombre !== "") {
+            throw new Error(errorNombre);
+        }
         if (!/^\d{9}$/.test(datos.telefono)) {
             throw new Error("El teléfono debe tener 9 dígitos");
         }
         if (datos.email === "") {
             throw new Error("Ingresa tu correo");
         }
-        if (datos.password.length < 6) {
-            throw new Error("La contraseña debe tener al menos 6 caracteres");
+        const errorClave = ClaveSegura.error(datos.password);
+        if (errorClave !== "") {
+            throw new Error(errorClave);
         }
         await api("/api/registro", "POST", datos);
         const sesion = await api("/api/login", "POST", { email: datos.email, password: datos.password });
@@ -226,3 +232,8 @@ Catalogo.favoritos(document.getElementById("favoritos"), "cliente", irAlCatalogo
         history.replaceState(null, "", "index.html");
     }
 })();
+
+// ---------- Formulario de registro: nombres solo con letras y barra de seguridad de la contraseña ----------
+["reg-nombre", "reg-apellido1", "reg-apellido2"].forEach((id) => Nombres.restringir(document.getElementById(id)));
+const campoClave = document.getElementById("reg-clave");
+campoClave.after(ClaveSegura.medidor(campoClave));

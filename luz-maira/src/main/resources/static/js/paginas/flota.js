@@ -9,6 +9,12 @@
 
     const soloNumeros = /^\d{9}$/;
 
+    // Nombres y apellidos: solo letras (con tildes, ñ o ü). Devuelve el texto del error, o "" si están bien
+    function errorNombres(datos) {
+        return Nombres.error(datos.primerNombre, "El primer nombre") || Nombres.error(datos.primerApellido, "El primer apellido")
+            || Nombres.error(datos.segundoApellido, "El segundo apellido");
+    }
+
     // El estado "Ocupado" / "En ruta" lo pone el sistema al asignar un pedido: solo se muestra si ya lo tiene
     function opcionesEstado(actual, libres, enUso) {
         const lista = libres.map((e) => ({ valor: e, texto: e }));
@@ -19,19 +25,23 @@
     const formNuevo = UI.modalForm({
         id: "modal-entregador-nuevo", titulo: "Nuevo entregador", boton: "Registrar",
         campos: [
-            { id: "primerNombre", etiqueta: "Primer nombre", requerido: true, maxlength: 20 },
-            { id: "primerApellido", etiqueta: "Primer apellido", requerido: true, maxlength: 20 },
-            { id: "segundoApellido", etiqueta: "Segundo apellido (opcional)", maxlength: 20 },
+            { id: "primerNombre", etiqueta: "Primer nombre", requerido: true, maxlength: 20, soloLetras: true },
+            { id: "primerApellido", etiqueta: "Primer apellido", requerido: true, maxlength: 20, soloLetras: true },
+            { id: "segundoApellido", etiqueta: "Segundo apellido (opcional)", maxlength: 20, soloLetras: true },
             { id: "telefono", etiqueta: "Teléfono (9 dígitos)", tipo: "tel", requerido: true, maxlength: 9 },
             { id: "email", etiqueta: "Correo (su usuario para entrar)", tipo: "email", requerido: true, maxlength: 100 },
-            { id: "password", etiqueta: "Contraseña (mínimo 6 caracteres)", tipo: "password", requerido: true, maxlength: 50 }
+            { id: "password", etiqueta: "Contraseña", tipo: "password", requerido: true, maxlength: 50, medidor: true }
         ],
         alGuardar: async (datos) => {
+            if (errorNombres(datos) !== "") {
+                throw new Error(errorNombres(datos));
+            }
             if (!soloNumeros.test(datos.telefono)) {
                 throw new Error("El teléfono debe tener exactamente 9 dígitos");
             }
-            if (datos.password.length < 6) {
-                throw new Error("La contraseña debe tener al menos 6 caracteres");
+            const errorClave = ClaveSegura.error(datos.password);
+            if (errorClave !== "") {
+                throw new Error(errorClave);
             }
             const r = await api("/api/entregadores", "POST", datos);
             UI.toast(r.mensaje, true);
@@ -42,13 +52,16 @@
     const formEditar = UI.modalForm({
         id: "modal-entregador-editar", titulo: "Editar entregador", boton: "Guardar",
         campos: [
-            { id: "primerNombre", etiqueta: "Primer nombre", requerido: true, maxlength: 20 },
-            { id: "primerApellido", etiqueta: "Primer apellido", requerido: true, maxlength: 20 },
-            { id: "segundoApellido", etiqueta: "Segundo apellido (opcional)", maxlength: 20 },
+            { id: "primerNombre", etiqueta: "Primer nombre", requerido: true, maxlength: 20, soloLetras: true },
+            { id: "primerApellido", etiqueta: "Primer apellido", requerido: true, maxlength: 20, soloLetras: true },
+            { id: "segundoApellido", etiqueta: "Segundo apellido (opcional)", maxlength: 20, soloLetras: true },
             { id: "telefono", etiqueta: "Teléfono (9 dígitos)", tipo: "tel", requerido: true, maxlength: 9 },
             { id: "disponibilidad", etiqueta: "Estado", tipo: "select", requerido: true }
         ],
         alGuardar: async (datos) => {
+            if (errorNombres(datos) !== "") {
+                throw new Error(errorNombres(datos));
+            }
             if (!soloNumeros.test(datos.telefono)) {
                 throw new Error("El teléfono debe tener exactamente 9 dígitos");
             }
@@ -62,11 +75,12 @@
         id: "modal-entregador-acceso", titulo: "Crear acceso", boton: "Crear acceso",
         campos: [
             { id: "email", etiqueta: "Correo (su usuario para entrar)", tipo: "email", requerido: true, maxlength: 100 },
-            { id: "password", etiqueta: "Contraseña (mínimo 6 caracteres)", tipo: "password", requerido: true, maxlength: 50 }
+            { id: "password", etiqueta: "Contraseña", tipo: "password", requerido: true, maxlength: 50, medidor: true }
         ],
         alGuardar: async (datos) => {
-            if (datos.password.length < 6) {
-                throw new Error("La contraseña debe tener al menos 6 caracteres");
+            const errorClave = ClaveSegura.error(datos.password);
+            if (errorClave !== "") {
+                throw new Error(errorClave);
             }
             const r = await api("/api/entregadores/" + idEditando + "/acceso", "POST", datos);
             UI.toast(r.mensaje, true);
@@ -76,10 +90,11 @@
 
     const formClave = UI.modalForm({
         id: "modal-entregador-clave", titulo: "Cambiar contraseña", boton: "Cambiar",
-        campos: [{ id: "password", etiqueta: "Nueva contraseña (mínimo 6 caracteres)", tipo: "password", requerido: true, maxlength: 50 }],
+        campos: [{ id: "password", etiqueta: "Nueva contraseña", tipo: "password", requerido: true, maxlength: 50, medidor: true }],
         alGuardar: async (datos) => {
-            if (datos.password.length < 6) {
-                throw new Error("La contraseña debe tener al menos 6 caracteres");
+            const errorClave = ClaveSegura.error(datos.password);
+            if (errorClave !== "") {
+                throw new Error(errorClave);
             }
             const r = await api("/api/entregadores/" + idEditando + "/clave", "PUT", datos);
             UI.toast(r.mensaje, true);

@@ -8,19 +8,25 @@
     const formulario = UI.modalForm({
         id: "modal-usuario", titulo: "Nuevo usuario", boton: "Crear usuario",
         campos: [
-            { id: "primerNombre", etiqueta: "Primer nombre", requerido: true, maxlength: 20 },
-            { id: "primerApellido", etiqueta: "Primer apellido", requerido: true, maxlength: 20 },
-            { id: "segundoApellido", etiqueta: "Segundo apellido (opcional)", maxlength: 20 },
+            { id: "primerNombre", etiqueta: "Primer nombre", requerido: true, maxlength: 20, soloLetras: true },
+            { id: "primerApellido", etiqueta: "Primer apellido", requerido: true, maxlength: 20, soloLetras: true },
+            { id: "segundoApellido", etiqueta: "Segundo apellido (opcional)", maxlength: 20, soloLetras: true },
             { id: "telefono", etiqueta: "Teléfono (9 dígitos)", tipo: "tel", requerido: true, maxlength: 9 },
             { id: "email", etiqueta: "Correo electrónico", tipo: "email", requerido: true, maxlength: 100 },
-            { id: "password", etiqueta: "Contraseña (mínimo 6 caracteres)", tipo: "password", requerido: true, maxlength: 50 }
+            { id: "password", etiqueta: "Contraseña", tipo: "password", requerido: true, maxlength: 50, medidor: true }
         ],
         alGuardar: async (datos) => {
+            const errorNombre = Nombres.error(datos.primerNombre, "El primer nombre") || Nombres.error(datos.primerApellido, "El primer apellido")
+                || Nombres.error(datos.segundoApellido, "El segundo apellido");
+            if (errorNombre !== "") {
+                throw new Error(errorNombre);
+            }
             if (!/^\d{9}$/.test(datos.telefono)) {
                 throw new Error("El teléfono debe tener exactamente 9 dígitos");
             }
-            if (datos.password.length < 6) {
-                throw new Error("La contraseña debe tener al menos 6 caracteres");
+            const errorClave = ClaveSegura.error(datos.password);
+            if (errorClave !== "") {
+                throw new Error(errorClave);
             }
             const respuesta = await api("/api/usuarios", "POST", { ...datos, idRol: rolActual.id });
             UI.toast(respuesta.mensaje + " (" + rolActual.nombre + ")", true);

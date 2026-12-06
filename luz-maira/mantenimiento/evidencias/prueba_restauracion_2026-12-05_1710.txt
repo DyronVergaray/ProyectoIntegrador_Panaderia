@@ -1,0 +1,47 @@
+﻿**********************
+Inicio de la transcripción de Windows PowerShell
+Hora de inicio: 20261205171059
+Nombre de usuario: DESKTOP-NOH17VR\tilac
+Usuario RunAs: DESKTOP-NOH17VR\tilac
+Nombre de la configuración: 
+Máquina: DESKTOP-NOH17VR (Microsoft Windows NT 10.0.26300.0)
+Aplicación host: C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File .\02_prueba_restauracion.ps1
+Id. de proceso: 18636
+PSVersion: 5.1.26100.9818
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9818
+BuildVersion: 10.0.26100.9818
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+
+=== 1. Elegir el respaldo ===
+Respaldo: PanaderiaLuzMayra_2026-12-05_1703.bak  (1.2 MB, creado el 5/12/2026 17:03:53)
+
+=== 2. Verificar que el archivo no está dañado ===
+OK: el respaldo es legible y su checksum coincide.
+
+=== 3. Restaurar como [PanaderiaLuzMayra_Prueba] ===
+OK: base [PanaderiaLuzMayra_Prueba] restaurada.
+
+=== 4. Comparar la cantidad de registros (base real vs. restaurada) ===
+Tabla                        Real   Restaurada   Resultado
+Usuario                        34           34   igual
+Producto                       31           31   igual
+Carrito                       681          681   igual
+Carrito_Objetos              1703         1703   igual
+Pedido_Gestion                681          681   igual
+Materia_P                       6            6   igual
+
+=== 5. Revisar la integridad (DBCC CHECKDB) ===
+OK: sin errores de integridad.
+
+=== 6. Limpiar ===
+Base de prueba eliminada.
+2026-12-05 17:11:48 INFO  Prueba de restauración EXITOSA con PanaderiaLuzMayra_2026-12-05_1703.bak (duración 49 s)
+**********************
+Fin de la transcripción de Windows PowerShell
+Hora de finalización: 20261205171148
+**********************

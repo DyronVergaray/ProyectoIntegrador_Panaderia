@@ -63,6 +63,9 @@ public class SecurityConfig {
                 .requestMatchers("/api/caja/**").hasRole("Cajero")                 // historial presencial y reporte de fin de turno
                 .requestMatchers("/api/**").denyAll()
 
+                // ----- Documentación de la API (Swagger): solo el administrador -----
+                .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").hasRole("Administrador")
+
                 // ----- Páginas por rol -----
                 .requestMatchers("/catalogo.html", "/personalizado.html").hasRole("Cliente")
                 .requestMatchers("/historial.html").hasRole("Cliente")
